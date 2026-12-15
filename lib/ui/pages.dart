@@ -292,7 +292,7 @@ class HeroCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (hasThumb)
-              MediaThumb(it!, radius: 0)
+              MediaThumb(it, radius: 0)
             else
               CustomPaint(painter: SpacePainter(planet: true, seed: it == null ? 3 : fnv(it.path) % 50)),
             if (!hasThumb)
