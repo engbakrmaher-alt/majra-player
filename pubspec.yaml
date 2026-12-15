@@ -1,5 +1,5 @@
-name: universal_player
-description: مشغل ميديا عالمي لويندوز وأندرويد يشغّل كل الصيغ (محرك mpv).
+name: majra_player
+description: Majra Player - مشغل ميديا لويندوز وأندرويد بيشغّل كل الصيغ (محرك mpv).
 publish_to: 'none'
 version: 1.0.0+1
 

@@ -7,7 +7,15 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
-const kAccent = Color(0xFFFF5A36);
+// Majra palette
+const kAccent = Color(0xFF7C3AED); // violet - primary
+const kBlue = Color(0xFF3B6BFF); // electric blue - secondary
+const kGlow = Color(0xFF22D3EE); // neon cyan - glow only
+const kBg = Color(0xFF0A0B1E); // deep space
+const kSurface = Color(0xFF15173A); // cards & lists
+const kText = Color(0xFFF2F3FF);
+const kMuted = Color(0xFF9A9CC4);
+const kGradient = LinearGradient(colors: [kAccent, kBlue]);
 
 const mediaExt = [
   'mp3', 'mp4', 'mkv', 'avi', 'wmv', 'mov', 'flv', 'webm', 'm4a', 'm4v',
@@ -46,7 +54,7 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Universal Player',
+      title: 'Majra Player',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
@@ -55,9 +63,20 @@ class App extends StatelessWidget {
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: kAccent),
       darkTheme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
-        colorSchemeSeed: kAccent,
-        scaffoldBackgroundColor: const Color(0xFF0D1016),
+        colorScheme: const ColorScheme.dark(
+          primary: kAccent,
+          secondary: kBlue,
+          tertiary: kGlow,
+          surface: kBg,
+          surfaceContainer: kSurface,
+          surfaceContainerHigh: kSurface,
+          onSurface: kText,
+          onSurfaceVariant: kMuted,
+        ),
+        scaffoldBackgroundColor: kBg,
+        appBarTheme: const AppBarTheme(backgroundColor: kBg, foregroundColor: kText, elevation: 0),
+        dividerColor: kSurface,
+        sliderTheme: const SliderThemeData(activeTrackColor: kAccent, thumbColor: kText),
       ),
       home: PlayerPage(initial: initial),
     );
@@ -263,7 +282,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.graphic_eq, size: 96, color: kAccent.withValues(alpha: playing ? 1 : .5)),
+                    Icon(Icons.graphic_eq, size: 96, color: (playing ? kGlow : kAccent).withValues(alpha: playing ? 1 : .6)),
                     const SizedBox(height: 12),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -282,11 +301,17 @@ class _PlayerPageState extends State<PlayerPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  ShaderMask(
+                    shaderCallback: (r) => kGradient.createShader(r),
+                    child: const Text('Majra Player',
+                        style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(height: 8),
                   const Text('افتح أي ملف صوت أو فيديو',
                       style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   const Text('MP3 · MP4 · MKV · AVI · WMV · FLAC · وغيرهم',
-                      style: TextStyle(color: Colors.white70)),
+                      style: TextStyle(color: kMuted)),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: pickMedia,
@@ -321,11 +346,18 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
             IconButton(tooltip: 'السابق', icon: const Icon(Icons.skip_previous), iconSize: 32, onPressed: player.previous),
             const SizedBox(width: 8),
-            IconButton.filled(
-              style: IconButton.styleFrom(backgroundColor: kAccent, foregroundColor: Colors.white),
-              iconSize: 40,
-              icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-              onPressed: playlist.medias.isEmpty ? pickMedia : player.playOrPause,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: kGradient,
+                boxShadow: [BoxShadow(color: kGlow.withValues(alpha: playing ? .45 : .2), blurRadius: 22)],
+              ),
+              child: IconButton(
+                color: Colors.white,
+                iconSize: 40,
+                icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                onPressed: playlist.medias.isEmpty ? pickMedia : player.playOrPause,
+              ),
             ),
             const SizedBox(width: 8),
             IconButton(tooltip: 'التالي', icon: const Icon(Icons.skip_next), iconSize: 32, onPressed: player.next),
@@ -344,7 +376,7 @@ class _PlayerPageState extends State<PlayerPage> {
   Widget buildList() {
     final medias = playlist.medias;
     if (medias.isEmpty) {
-      return const Center(child: Text('القائمة فاضية', style: TextStyle(color: Colors.white54)));
+      return const Center(child: Text('القائمة فاضية', style: TextStyle(color: kMuted)));
     }
     return ReorderableListView.builder(
       buildDefaultDragHandles: false,
@@ -358,11 +390,11 @@ class _PlayerPageState extends State<PlayerPage> {
         return ListTile(
           key: ValueKey('${medias[i].uri}#$i'),
           selected: sel,
-          selectedTileColor: kAccent.withValues(alpha: .18),
-          selectedColor: kAccent,
+          selectedTileColor: kSurface,
+          selectedColor: kText,
           leading: ReorderableDragStartListener(
             index: i,
-            child: sel && playing ? const Icon(Icons.volume_up) : Text('${i + 1}'),
+            child: sel && playing ? const Icon(Icons.equalizer, color: kGlow) : Text('${i + 1}', style: TextStyle(color: sel ? kAccent : kMuted)),
           ),
           title: Text(nameOf(medias[i].uri), maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(extOf(medias[i].uri).toUpperCase()),
@@ -377,7 +409,7 @@ class _PlayerPageState extends State<PlayerPage> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width > 900;
     final appBar = AppBar(
-      title: Text(current ?? 'مشغل الميديا', overflow: TextOverflow.ellipsis),
+      title: Text(current ?? 'Majra Player', overflow: TextOverflow.ellipsis),
       actions: [
         IconButton(tooltip: 'افتح ملفات', icon: const Icon(Icons.folder_open), onPressed: pickMedia),
         IconButton(tooltip: 'تشغيل رابط', icon: const Icon(Icons.link), onPressed: openUrl),

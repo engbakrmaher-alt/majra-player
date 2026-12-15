@@ -3,13 +3,13 @@
 set -e
 M=android/app/src/main/AndroidManifest.xml
 if [ -f "$M" ]; then
-  sed -i 's/android:label="universal_player"/android:label="مشغل الميديا"/' "$M"
+  sed -i 's/android:label="majra_player"/android:label="مجرة بلاير"/' "$M"
   grep -q 'android.permission.INTERNET' "$M" || \
     sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$M"
 fi
 W=windows/runner/main.cpp
 if [ -f "$W" ]; then
-  sed -i 's/L"universal_player"/L"Universal Player"/' "$W"
+  sed -i 's/L"majra_player"/L"Majra Player"/' "$W"
 fi
 rm -f test/widget_test.dart
 echo "patched"

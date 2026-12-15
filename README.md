@@ -1,4 +1,4 @@
-# Universal Player — مشغل الميديا
+# Majra Player — مجرة بلاير
 
 مشغل صوت وفيديو لـ **ويندوز** و**أندرويد**، مبني بـ Flutter ومحرك **mpv** (عن طريق media_kit)، وبيشغّل تقريبًا كل الصيغ:
 MP3, MP4, MKV, AVI, WMV, MOV, FLV, WebM, FLAC, WAV, M4A, AAC, OGG, Opus, WMA, TS, MPG, VOB, 3GP… وكمان روابط البث (m3u8).
@@ -11,9 +11,9 @@ MP3, MP4, MKV, AVI, WMV, MOV, FLV, WebM, FLAC, WAV, M4A, AAC, OGG, Opus, WMA, TS
 
 ## التحميل
 افتح صفحة **Releases** في الـ repo ده وهتلاقي:
-- `UniversalPlayer-Windows-Setup.exe` — ملف التثبيت لويندوز (64-bit)
-- `UniversalPlayer-Windows-Portable.zip` — نسخة بتشتغل من غير تثبيت
-- `UniversalPlayer-Android-arm64.apk` — لأغلب موبايلات الأندرويد
+- `MajraPlayer-Windows-Setup.exe` — ملف التثبيت لويندوز (64-bit)
+- `MajraPlayer-Windows-Portable.zip` — نسخة بتشتغل من غير تثبيت
+- `MajraPlayer-Android-arm64.apk` — لأغلب موبايلات الأندرويد
 
 ## البناء
 مع كل push على `main` بيشتغل GitHub Actions (`.github/workflows/build.yml`) ويبني الملفات وينزّلها في Release جديد.
