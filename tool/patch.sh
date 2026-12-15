@@ -3,9 +3,10 @@
 set -e
 M=android/app/src/main/AndroidManifest.xml
 if [ -f "$M" ]; then
-  sed -i 's/android:label="majra_player"/android:label="مجرة بلاير"/' "$M"
-  grep -q 'android.permission.INTERNET' "$M" || \
-    sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$M"
+  sed -i 's/android:label="majra_player"/android:label="Majra Player"/' "$M"
+  if ! grep -q 'READ_MEDIA_VIDEO' "$M"; then
+    sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <application#' "$M"
+  fi
 fi
 W=windows/runner/main.cpp
 if [ -f "$W" ]; then

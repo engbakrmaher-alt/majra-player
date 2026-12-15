@@ -27,6 +27,9 @@ jobs:
       - run: ${{ env.CREATE }}
       - run: bash tool/patch.sh
       - run: flutter pub get
+      - name: Analyze (errors only)
+        run: flutter analyze --no-fatal-warnings --no-fatal-infos
+      - run: dart run flutter_launcher_icons
       - run: flutter build apk --release --split-per-abi
       - name: Collect APKs
         run: |
@@ -53,13 +56,14 @@ jobs:
       - shell: bash
         run: bash tool/patch.sh
       - run: flutter pub get
+      - run: dart run flutter_launcher_icons
       - run: flutter build windows --release
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Build Setup.exe
         shell: pwsh
         env:
-          APP_VERSION: 1.0.${{ github.run_number }}
+          APP_VERSION: 1.1.${{ github.run_number }}
         run: |
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
           & $iscc.FullName installer\setup.iss
@@ -82,8 +86,8 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Majra Player 1.0.${{ github.run_number }}
+          tag_name: v1.1.${{ github.run_number }}
+          name: Majra Player 1.1.${{ github.run_number }}
           make_latest: true
           body: |
             **ويندوز:** نزّل `MajraPlayer-Windows-Setup.exe` وثبّته (أو النسخة Portable من غير تثبيت).
