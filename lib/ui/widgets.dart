@@ -621,8 +621,8 @@ class MediaArt extends StatelessWidget {
   }
 }
 
-class Thumb extends StatelessWidget {
-  const Thumb(this.item, {super.key, this.width, this.height, this.radius = 12});
+class MediaThumb extends StatelessWidget {
+  const MediaThumb(this.item, {super.key, this.width, this.height, this.radius = 12});
   final MediaItem item;
   final double? width, height;
   final double radius;
@@ -1033,13 +1033,13 @@ class _CoverFlowState extends State<CoverFlow> with SingleTickerProviderStateMix
     final ab = o.abs();
     final scale = 1 - .2 * math.min(ab, 1.0) - .1 * math.max(0.0, math.min(ab - 1, 1.0));
     final dx = o.sign * (math.min(ab, 1.0) * cardW * .58 + math.max(0.0, ab - 1) * cardW * .2);
-    final opacity = (1 - math.max(0.0, ab - 1.6)).clamp(0.0, 1.0);
+    final opacity = (1 - math.max(0.0, ab - 1.6)).clamp(0.0, 1.0).toDouble();
     final center = ab < .5;
     final m = Matrix4.identity()
       ..setEntry(3, 2, .0012)
       // ignore: deprecated_member_use
       ..translate(dx, 0.0, 0.0)
-      ..rotateY(-o.clamp(-1.2, 1.2) * .32)
+      ..rotateY(-o.clamp(-1.2, 1.2).toDouble() * .32)
       // ignore: deprecated_member_use
       ..scale(scale, scale, 1.0);
     return Opacity(
@@ -1214,7 +1214,7 @@ class MediaTile extends StatelessWidget {
                 width: item.isVideo ? 96 : 58,
                 height: 58,
                 child: Stack(fit: StackFit.expand, children: [
-                  Thumb(item, radius: 12),
+                  MediaThumb(item, radius: 12),
                   if (progress != null && progress! > 0)
                     Positioned(
                       left: 0,

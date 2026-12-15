@@ -206,7 +206,7 @@ class MiniPlayer extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 8, 4, 6),
                   child: Row(children: [
-                    Thumb(it, width: it.isVideo ? 70 : 46, height: 46, radius: 12),
+                    MediaThumb(it, width: it.isVideo ? 70 : 46, height: 46, radius: 12),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -428,7 +428,7 @@ class DesktopNowBar extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                             onTap: () => openPlayer(context),
                             child: Row(children: [
-                              Thumb(it, width: it.isVideo ? 88 : 58, height: 58, radius: 12),
+                              MediaThumb(it, width: it.isVideo ? 88 : 58, height: 58, radius: 12),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
