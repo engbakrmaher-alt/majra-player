@@ -91,11 +91,15 @@ jobs:
           Shot 'mobile-home' '400x740' 'home'
           Shot 'mobile-eq' '400x740' 'eq'
           Get-ChildItem preview
-      - uses: actions/upload-artifact@v4
+      - name: Publish previews to branch
+        shell: bash
         continue-on-error: true
-        with:
-          name: preview
-          path: preview/*
+        run: |
+          cd preview
+          git init -q -b previews
+          git add .
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "previews ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" previews
       - name: Portable zip
         shell: pwsh
         run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath dist\MajraPlayer-Windows-Portable.zip
