@@ -89,15 +89,15 @@ jobs:
           }
           Shot 'desktop-home' '1000x740' 'home'
           $env:MAJRA_LANG = 'en'
-          Shot 'mobile-home-en' '412x760' 'home'
+          Shot 'mobile-home-en' '412x700' 'home'
           $env:MAJRA_LANG = 'ar'
-          Shot 'mobile-home-ar' '412x760' 'home'
+          Shot 'mobile-home-ar' '412x700' 'home'
           $env:MAJRA_CAT = 'radio'
-          Shot 'mobile-radio' '412x760' 'home'
+          Shot 'mobile-radio' '412x700' 'home'
           $env:MAJRA_CAT = ''
-          Shot 'mobile-discover' '412x760' 'discover'
-          Shot 'mobile-library' '412x760' 'lib'
-          Shot 'mobile-eq' '412x760' 'eq'
+          Shot 'mobile-discover' '412x700' 'discover'
+          Shot 'mobile-library' '412x700' 'lib'
+          Shot 'mobile-eq' '412x700' 'eq'
           Get-ChildItem preview
       - name: Publish previews to branch
         shell: bash

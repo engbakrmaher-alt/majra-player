@@ -245,24 +245,31 @@ class DesktopTopBar extends StatelessWidget {
         child: Row(children: [
           const SizedBox(width: 14),
           if (onBack != null) IconButton(onPressed: onBack, icon: const BackButtonIcon()),
-          Expanded(
-            child: _drag(SizedBox.expand(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: title == null
-                    ? const BrandHeader(compact: true)
-                    : Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              ),
-            )),
-          ),
-          if (onBack == null) ...[
+          if (title == null)
             SizedBox(
-              width: 380,
+              width: 236,
+              child: _drag(const SizedBox.expand(
+                child: Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: BrandHeader(compact: true))),
+              )),
+            )
+          else
+            Expanded(
+              child: _drag(SizedBox.expand(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                ),
+              )),
+            ),
+          if (onBack == null) ...[
+            Flexible(
+              child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: GestureDetector(
                 onTap: () => openSearch(context),
                 child: AbsorbPointer(child: SearchField(hint: t('search_media'), onChanged: (_) {})),
               ),
-            ),
+            )),
             const SizedBox(width: 8),
             const HeaderActions(),
           ],
