@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import 'equalizer.dart';
@@ -29,13 +30,20 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       if (!mounted) return;
       final navigator = Navigator.of(context);
       final route = Platform.environment['MAJRA_ROUTE'];
+      final cat = Platform.environment['MAJRA_CAT'];
+      if (Platform.environment['MAJRA_LANG'] == 'en') app.setArabic(false);
+      if (Platform.environment['MAJRA_LANG'] == 'ar') app.setArabic(true);
+      if (cat == 'radio') app.setCat(Cat.radio);
+      if (cat == 'podcasts') app.setCat(Cat.podcasts);
+      if (route == 'lib') nav.value = 1;
+      if (route == 'discover') nav.value = 2;
+      if (route == 'settings') nav.value = 3;
       navigator.pushReplacement(PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 650),
         pageBuilder: (_, __, ___) => const Shell(),
         transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
       ));
       if (route == 'eq') navigator.push(MaterialPageRoute(builder: (_) => const EqualizerScreen()));
-      if (route == 'lib') nav.value = 1;
     });
   }
 
@@ -52,63 +60,54 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     final scale = Tween<double>(begin: .82, end: 1).animate(CurvedAnimation(parent: intro, curve: Curves.easeOutBack));
     return Scaffold(
       backgroundColor: C.bg,
-      body: SpaceBackground(
-        planet: true,
-        child: SafeArea(
+      body: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: WavePainter(bottomEdge: false))),
+        SafeArea(
           child: Center(
-            child: Column(
-              children: [
-                const Spacer(flex: 3),
-                FadeTransition(
-                  opacity: fade,
-                  child: ScaleTransition(
-                    scale: scale,
+            child: Column(children: [
+              const Spacer(flex: 3),
+              FadeTransition(
+                opacity: fade,
+                child: ScaleTransition(
+                  scale: scale,
+                  child: Container(
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(40), boxShadow: [BoxShadow(color: C.orange.withValues(alpha: .4), blurRadius: 80, spreadRadius: 4)]),
+                    child: Image.asset('assets/icon.png', width: 170, height: 170),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 28),
+              FadeTransition(
+                opacity: fade,
+                child: Column(children: [
+                  Text('Majra Player', style: brand(38)),
+                  const SizedBox(height: 10),
+                  Text(t('tagline'), style: const TextStyle(color: Color(0xFFD3D8E6), fontSize: 16)),
+                ]),
+              ),
+              const Spacer(flex: 4),
+              AnimatedBuilder(
+                animation: prog,
+                builder: (_, __) => Container(
+                  width: 210,
+                  height: 5,
+                  decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(4)),
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FractionallySizedBox(
+                    widthFactor: Curves.easeInOut.transform(prog.value),
                     child: Container(
-                      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-                        BoxShadow(color: C.violet.withValues(alpha: .45), blurRadius: 90, spreadRadius: 10),
-                      ]),
-                      child: const Logo(size: 180),
+                      decoration: BoxDecoration(gradient: gOrangeH, borderRadius: BorderRadius.circular(4), boxShadow: [BoxShadow(color: C.orange.withValues(alpha: .7), blurRadius: 10)]),
                     ),
                   ),
                 ),
-                const SizedBox(height: 26),
-                FadeTransition(
-                  opacity: fade,
-                  child: Column(children: [
-                    Text('MAJRA', style: brand.copyWith(fontSize: 46, fontWeight: FontWeight.w600, letterSpacing: 8)),
-                    Text('Player', style: brand.copyWith(fontSize: 32, fontWeight: FontWeight.w400, height: 1)),
-                    const SizedBox(height: 14),
-                    const Text('شاهد  •  اسمع  •  استمتع', style: TextStyle(color: Color(0xFFCACBF0), fontSize: 17)),
-                  ]),
-                ),
-                const Spacer(flex: 4),
-                AnimatedBuilder(
-                  animation: prog,
-                  builder: (_, __) => Container(
-                    width: 210,
-                    height: 5,
-                    decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(4)),
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FractionallySizedBox(
-                      widthFactor: Curves.easeInOut.transform(prog.value),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: gNeon,
-                          borderRadius: BorderRadius.circular(4),
-                          boxShadow: [BoxShadow(color: C.purple.withValues(alpha: .7), blurRadius: 10)],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text('جاري التحميل...', style: TextStyle(color: Color(0xFFCACBF0), fontSize: 14)),
-                const SizedBox(height: 46),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              Text(t('loading'), style: const TextStyle(color: Color(0xFFD3D8E6), fontSize: 14)),
+              const SizedBox(height: 46),
+            ]),
           ),
         ),
-      ),
+      ]),
     );
   }
 }

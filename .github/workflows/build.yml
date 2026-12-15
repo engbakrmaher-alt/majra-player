@@ -63,7 +63,7 @@ jobs:
       - name: Build Setup.exe
         shell: pwsh
         env:
-          APP_VERSION: 1.1.${{ github.run_number }}
+          APP_VERSION: 1.2.${{ github.run_number }}
         run: |
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
           & $iscc.FullName installer\setup.iss
@@ -87,9 +87,17 @@ jobs:
             Stop-Process -Id $p.Id -Force
             Start-Sleep -Seconds 2
           }
-          Shot 'desktop-home' '1000x720' 'home'
-          Shot 'mobile-home' '400x740' 'home'
-          Shot 'mobile-eq' '400x740' 'eq'
+          Shot 'desktop-home' '1000x740' 'home'
+          $env:MAJRA_LANG = 'en'
+          Shot 'mobile-home-en' '412x760' 'home'
+          $env:MAJRA_LANG = 'ar'
+          Shot 'mobile-home-ar' '412x760' 'home'
+          $env:MAJRA_CAT = 'radio'
+          Shot 'mobile-radio' '412x760' 'home'
+          $env:MAJRA_CAT = ''
+          Shot 'mobile-discover' '412x760' 'discover'
+          Shot 'mobile-library' '412x760' 'lib'
+          Shot 'mobile-eq' '412x760' 'eq'
           Get-ChildItem preview
       - name: Publish previews to branch
         shell: bash
@@ -122,8 +130,8 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: Majra Player 1.1.${{ github.run_number }}
+          tag_name: v1.2.${{ github.run_number }}
+          name: Majra Player 1.2.${{ github.run_number }}
           make_latest: true
           body: |
             **ويندوز:** نزّل `MajraPlayer-Windows-Setup.exe` وثبّته (أو النسخة Portable من غير تثبيت).

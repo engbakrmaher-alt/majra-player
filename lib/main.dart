@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'state.dart';
 import 'theme.dart';
 import 'ui/splash.dart';
 
@@ -15,12 +16,12 @@ Future<void> main(List<String> args) async {
 
   if (Platform.isWindows) {
     await windowManager.ensureInitialized();
-    var size = const Size(1320, 820);
-    var minSize = const Size(960, 620);
+    var size = const Size(1360, 860);
+    var minSize = const Size(980, 640);
     final env = Platform.environment['MAJRA_SIZE']; // e.g. 420x860 (used for preview screenshots)
     if (env != null && env.contains('x')) {
       final p = env.split('x');
-      size = Size(double.tryParse(p[0]) ?? 1320, double.tryParse(p[1]) ?? 820);
+      size = Size(double.tryParse(p[0]) ?? 1360, double.tryParse(p[1]) ?? 860);
       minSize = const Size(360, 560);
     }
     final opts = WindowOptions(
@@ -50,22 +51,45 @@ Future<void> main(List<String> args) async {
   runApp(MajraApp(args: initial));
 }
 
-class MajraApp extends StatelessWidget {
+class MajraApp extends StatefulWidget {
   const MajraApp({super.key, required this.args});
   final List<String> args;
+  @override
+  State<MajraApp> createState() => _MajraAppState();
+}
+
+class _MajraAppState extends State<MajraApp> {
+  late bool arabic = app.arabic;
+
+  @override
+  void initState() {
+    super.initState();
+    app.addListener(_lang);
+  }
+
+  void _lang() {
+    if (app.arabic != arabic) setState(() => arabic = app.arabic);
+  }
+
+  @override
+  void dispose() {
+    app.removeListener(_lang);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = buildTheme(arabic);
     return MaterialApp(
       title: 'Majra Player',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      darkTheme: buildTheme(),
+      theme: theme,
+      darkTheme: theme,
       themeMode: ThemeMode.dark,
-      locale: const Locale('ar'),
+      locale: Locale(arabic ? 'ar' : 'en'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: SplashScreen(args: args),
+      home: SplashScreen(args: widget.args),
     );
   }
 }
