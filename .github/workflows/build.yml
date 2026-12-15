@@ -68,6 +68,34 @@ jobs:
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
           & $iscc.FullName installer\setup.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preview screenshots
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          New-Item -ItemType Directory -Force preview | Out-Null
+          function Shot($name, $size, $route) {
+            $env:MAJRA_SIZE = $size
+            $env:MAJRA_ROUTE = $route
+            $p = Start-Process build\windows\x64\runner\Release\majra_player.exe -PassThru
+            Start-Sleep -Seconds 15
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("preview\$name.png")
+            Stop-Process -Id $p.Id -Force
+            Start-Sleep -Seconds 2
+          }
+          Shot 'desktop-home' '1000x720' 'home'
+          Shot 'mobile-home' '400x740' 'home'
+          Shot 'mobile-eq' '400x740' 'eq'
+          Get-ChildItem preview
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: preview
+          path: preview/*
       - name: Portable zip
         shell: pwsh
         run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath dist\MajraPlayer-Windows-Portable.zip
@@ -82,8 +110,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: android
           path: dist
-          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: dist
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.1.${{ github.run_number }}

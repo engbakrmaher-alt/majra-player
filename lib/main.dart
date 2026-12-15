@@ -15,9 +15,17 @@ Future<void> main(List<String> args) async {
 
   if (Platform.isWindows) {
     await windowManager.ensureInitialized();
-    const opts = WindowOptions(
-      size: Size(1320, 820),
-      minimumSize: Size(960, 620),
+    var size = const Size(1320, 820);
+    var minSize = const Size(960, 620);
+    final env = Platform.environment['MAJRA_SIZE']; // e.g. 420x860 (used for preview screenshots)
+    if (env != null && env.contains('x')) {
+      final p = env.split('x');
+      size = Size(double.tryParse(p[0]) ?? 1320, double.tryParse(p[1]) ?? 820);
+      minSize = const Size(360, 560);
+    }
+    final opts = WindowOptions(
+      size: size,
+      minimumSize: minSize,
       center: true,
       title: 'Majra Player',
       backgroundColor: C.bg,

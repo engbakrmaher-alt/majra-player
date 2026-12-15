@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import 'equalizer.dart';
 import 'shell.dart';
 import 'widgets.dart';
 
@@ -24,11 +27,15 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       Future<void>.delayed(const Duration(milliseconds: 1800)),
     ]).then((_) {
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(PageRouteBuilder(
+      final navigator = Navigator.of(context);
+      final route = Platform.environment['MAJRA_ROUTE'];
+      navigator.pushReplacement(PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 650),
         pageBuilder: (_, __, ___) => const Shell(),
         transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
       ));
+      if (route == 'eq') navigator.push(MaterialPageRoute(builder: (_) => const EqualizerScreen()));
+      if (route == 'lib') nav.value = 1;
     });
   }
 
