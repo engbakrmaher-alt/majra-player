@@ -156,24 +156,23 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   Future<void> pickMedia() async {
-    final r = await FilePicker.platform.pickFiles(
-      allowMultiple: true,
+    final files = await FilePicker.pickFiles(
       type: Platform.isAndroid ? FileType.any : FileType.custom,
       allowedExtensions: Platform.isAndroid ? null : mediaExt,
       dialogTitle: 'اختار ملفات صوت أو فيديو',
     );
-    if (r == null) return;
-    await addPaths(r.files.map((f) => f.path).whereType<String>().toList());
+    if (files.isEmpty) return;
+    await addPaths(files.map((f) => f.path).whereType<String>().toList());
   }
 
   Future<void> pickSub() async {
     if (playlist.medias.isEmpty) return toast('شغّل فيديو الأول وبعدين ضيف الترجمة');
-    final r = await FilePicker.platform.pickFiles(
+    final f = await FilePicker.pickFile(
       type: Platform.isAndroid ? FileType.any : FileType.custom,
       allowedExtensions: Platform.isAndroid ? null : subExt,
       dialogTitle: 'اختار ملف ترجمة',
     );
-    final p = r?.files.single.path;
+    final p = f?.path;
     if (p != null) await loadSub(p);
   }
 
