@@ -41,9 +41,10 @@ Future<void> main(List<String> args) async {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
       systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarIconBrightness: Brightness.dark,
     ));
   }
 
@@ -84,8 +85,7 @@ class _MajraAppState extends State<MajraApp> {
       title: 'Majra Player',
       debugShowCheckedModeBanner: false,
       theme: theme,
-      darkTheme: theme,
-      themeMode: ThemeMode.dark,
+      themeMode: ThemeMode.light,
       locale: Locale(arabic ? 'ar' : 'en'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

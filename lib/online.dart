@@ -92,12 +92,9 @@ class RadioApi {
   }
 
   static Future<List<Station>> top() => _get('/json/stations/topclick/40');
-  static Future<List<Station>> country(String cc) =>
-      _get('/json/stations/bycountrycodeexact/$cc', {'order': 'clickcount', 'reverse': 'true', 'limit': '60'});
-  static Future<List<Station>> tag(String tag) =>
-      _get('/json/stations/bytag/$tag', {'order': 'clickcount', 'reverse': 'true', 'limit': '50'});
-  static Future<List<Station>> search(String q) =>
-      _get('/json/stations/search', {'name': q, 'order': 'clickcount', 'reverse': 'true', 'limit': '50'});
+  static Future<List<Station>> country(String cc) => _get('/json/stations/bycountrycodeexact/$cc', {'order': 'clickcount', 'reverse': 'true', 'limit': '60'});
+  static Future<List<Station>> tag(String tag) => _get('/json/stations/bytag/$tag', {'order': 'clickcount', 'reverse': 'true', 'limit': '50'});
+  static Future<List<Station>> search(String q) => _get('/json/stations/search', {'name': q, 'order': 'clickcount', 'reverse': 'true', 'limit': '50'});
 }
 
 // ------------------------------------------------------------------ podcasts (iTunes + RSS)

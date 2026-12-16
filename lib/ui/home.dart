@@ -13,7 +13,17 @@ import 'shell.dart';
 import 'widgets.dart';
 
 class HeroEntry {
-  HeroEntry({required this.id, required this.title, required this.subtitle, required this.art, required this.badge, required this.onPlay, this.fav, this.onFav, this.menu, this.icon = Icons.graphic_eq_rounded});
+  HeroEntry(
+      {required this.id,
+      required this.title,
+      required this.subtitle,
+      required this.art,
+      required this.badge,
+      required this.onPlay,
+      this.fav,
+      this.onFav,
+      this.menu,
+      this.icon = Icons.graphic_eq_rounded});
   final String id, title, subtitle, badge;
   final Widget art;
   final IconData icon;
@@ -25,9 +35,9 @@ class HeroEntry {
 
 List<(IconData, String)> catTabs() => [
       (Icons.music_note_rounded, t('music')),
-      (Icons.movie_outlined, t('video')),
+      (Icons.smart_display_outlined, t('video')),
       (Icons.mic_none_rounded, t('podcasts')),
-      (Icons.radio_rounded, t('radio')),
+      (Icons.sensors_rounded, t('radio')),
     ];
 
 class HomePage extends StatelessWidget {
@@ -56,23 +66,17 @@ class HomePage extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                       child: Column(children: [
                         if (!wide) const HomeHeader(),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         SegTabs(items: catTabs(), selected: app.cat.index, onSelect: (i) => app.setCat(Cat.values[i])),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 22),
                         HeroArea(height: heroH),
                         const SizedBox(height: 14),
-                        Row(children: [
-                          SquareGlassButton(icon: Icons.tune_rounded, tooltip: t('equalizer'), onTap: () => openEqualizer(context)),
-                          const SizedBox(width: 12),
-                          Expanded(child: Waveform(active: app.playing, height: 46)),
-                          const SizedBox(width: 12),
-                          SquareGlassButton(icon: Icons.playlist_play_rounded, tooltip: t('queue'), onTap: () => openQueue(context)),
-                        ]),
-                        const SizedBox(height: 8),
+                        const NowTitle(),
+                        const SizedBox(height: 6),
                         const SeekBar(),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         const TransportControls(),
-                        SizedBox(height: wide ? 70 : 56),
+                        SizedBox(height: wide ? 20 : 6),
                       ]),
                     ),
                   ),
@@ -85,7 +89,7 @@ class HomePage extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    SectionHeader(t('my_library'), icon: Icons.folder_open_rounded, onAll: () => nav.value = 1),
+                    SectionHeader(t('my_library'), icon: Icons.folder_outlined, onAll: () => nav.value = 1),
                     const LibraryCards(compact: true),
                     ..._continue(context, contentW),
                     if (app.library.isEmpty && !app.scanning)
@@ -97,7 +101,7 @@ class HomePage extends StatelessWidget {
                             title: t('empty_library'),
                             subtitle: t('empty_library_sub'),
                             actions: [
-                              OrangeButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, onTap: app.addFolder),
+                              GreenButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, onTap: app.addFolder),
                               GhostButton(label: t('open_files'), icon: Icons.file_open_rounded, onTap: app.pickAndPlay),
                             ],
                           ),
@@ -137,7 +141,7 @@ class HomePage extends StatelessWidget {
         onAll: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => useHistory ? const HistoryPage() : const AllMediaPage())),
       ),
       SizedBox(
-        height: cardW / 1.75 + 62,
+        height: cardW / 1.7 + 62,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: items.length,
@@ -160,6 +164,11 @@ class HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
+      IconButton(
+        onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
+        icon: const Icon(Icons.menu_rounded, size: 28, color: C.text),
+        tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+      ),
       const Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: BrandHeader()))),
       const HeaderActions(),
     ]);
@@ -170,34 +179,45 @@ class HeaderActions extends StatelessWidget {
   const HeaderActions({super.key});
   @override
   Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 380;
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      IconButton(onPressed: () => openSearch(context), icon: const Icon(Icons.search_rounded, size: 28), tooltip: t('search_media')),
-      IconButton(onPressed: () => castSheet(context), icon: const Icon(Icons.cast_rounded, size: 26), tooltip: t('cast')),
+      IconButton(
+          onPressed: () => openSearch(context),
+          icon: const Icon(Icons.search_rounded, size: 26, color: C.text),
+          tooltip: t('search_media'),
+          visualDensity: VisualDensity.compact),
+      if (!narrow)
+        IconButton(
+            onPressed: () => castSheet(context),
+            icon: const Icon(Icons.cast_rounded, size: 24, color: C.text),
+            tooltip: t('cast'),
+            visualDensity: VisualDensity.compact),
       IconButton(
         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage())),
         tooltip: t('notifications'),
+        visualDensity: VisualDensity.compact,
         icon: Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none_rounded, size: 28),
+          const Icon(Icons.notifications_none_rounded, size: 26, color: C.text),
           if (app.unread > 0)
             PositionedDirectional(
               end: 1,
               top: 0,
               child: Container(
-                width: 11,
-                height: 11,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: C.orange, border: Border.all(color: C.bg, width: 1.5)),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: C.green, border: Border.all(color: Colors.white, width: 1.5)),
               ),
             ),
         ]),
       ),
       const SizedBox(width: 4),
-      const Avatar(size: 46),
+      const Avatar(size: 40),
     ]);
   }
 }
 
 class Avatar extends StatelessWidget {
-  const Avatar({super.key, this.size = 46});
+  const Avatar({super.key, this.size = 40});
   final double size;
   @override
   Widget build(BuildContext context) {
@@ -207,21 +227,33 @@ class Avatar extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(colors: [Colors.white.withValues(alpha: .5), C.blue.withValues(alpha: .5)]),
-        ),
-        child: Container(
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3A4A6E), Color(0xFF1B2440)]),
-          ),
-          child: name.isEmpty
-              ? Icon(Icons.person_rounded, color: const Color(0xFFC9D3EA), size: size * .62)
-              : Center(child: Text(name.characters.first.toUpperCase(), style: brand(size * .4))),
-        ),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: C.mint, border: Border.all(color: C.green.withValues(alpha: .35))),
+        child: name.isEmpty
+            ? Icon(Icons.person_rounded, color: C.green, size: size * .62)
+            : Center(child: Text(name.characters.first.toUpperCase(), style: brand(size * .42, color: C.greenDeep))),
       ),
+    );
+  }
+}
+
+/// Title + artist of what's playing, under the carousel.
+class NowTitle extends StatelessWidget {
+  const NowTitle({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final it = app.current;
+    if (it == null) return const SizedBox(height: 4);
+    return GestureDetector(
+      onTap: () => openPlayer(context),
+      child: Column(children: [
+        Text(it.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.text)),
+        if (it.subtitle.isNotEmpty)
+          Text(it.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: tsMuted.copyWith(fontSize: 13.5)),
+      ]),
     );
   }
 }
@@ -285,7 +317,7 @@ class _HeroAreaState extends State<HeroArea> {
             title: list[i].name,
             subtitle: list[i].info,
             art: Container(
-              color: const Color(0xFF101828),
+              color: Colors.white,
               child: NetArt(url: list[i].favicon, seed: list[i].url, icon: Icons.radio_rounded, iconScale: .3, fit: BoxFit.contain),
             ),
             badge: t('live'),
@@ -378,7 +410,10 @@ class _HeroAreaState extends State<HeroArea> {
                   left: 16,
                   right: 16,
                   bottom: 14,
-                  child: Text(text, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  child: Text(text,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
                 ),
               ]),
             ),
@@ -411,89 +446,60 @@ class HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlowBorder(
-      radius: 28,
-      width: center ? 1.8 : 1.2,
-      glow: center,
-      gradient: center ? gBorder : LinearGradient(colors: [Colors.white.withValues(alpha: .35), C.blue.withValues(alpha: .35)]),
-      child: Stack(fit: StackFit.expand, children: [
-        entry.art,
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x33000000), Colors.transparent, Color(0xCC060914)],
-              stops: [0, .45, 1],
-            ),
-          ),
-        ),
-        if (center) ...[
-          PositionedDirectional(
-            start: 16,
-            top: 14,
-            child: Row(children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .92), borderRadius: BorderRadius.circular(6)),
-                child: Icon(entry.icon, size: 16, color: const Color(0xFF0B1020)),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white, width: 1.6)),
-                child: Text(entry.badge, style: brand(13, w: FontWeight.w700)),
-              ),
-            ]),
-          ),
-          if (entry.onFav != null)
-            PositionedDirectional(
-              end: 6,
-              top: 4,
-              child: IconButton(
-                onPressed: entry.onFav,
-                icon: Icon(entry.fav == true ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 32, color: entry.fav == true ? C.red : Colors.white),
-              ),
-            ),
-          PositionedDirectional(
-            start: 18,
-            end: 8,
-            bottom: 12,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    if (playing) const Padding(padding: EdgeInsetsDirectional.only(end: 8), child: EqBars(size: 18)),
-                    Expanded(
-                      child: Text(entry.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, shadows: [Shadow(color: Colors.black54, blurRadius: 10)])),
-                    ),
-                  ]),
-                  if (entry.subtitle.isNotEmpty)
-                    Text(entry.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Color(0xFFE3E7F2))),
-                ]),
-              ),
-              if (entry.menu != null) SizedBox(width: 34, height: 40, child: entry.menu!),
-            ]),
-          ),
-        ] else
-          PositionedDirectional(
-            start: 12,
-            bottom: 12,
-            child: Container(
-              width: 46,
-              height: 46,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: center ? const [BoxShadow(color: Color(0x330E3B22), blurRadius: 18, offset: Offset(0, 8))] : null,
+      ),
+      padding: const EdgeInsets.all(3),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(21),
+        child: Stack(fit: StackFit.expand, children: [
+          entry.art,
+          if (center) ...[
+            const DecoratedBox(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.black.withValues(alpha: .35),
-                border: Border.all(color: Colors.white.withValues(alpha: .8), width: 1.6),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x22000000), Colors.transparent, Color(0x55000000)],
+                  stops: [0, .5, 1],
+                ),
               ),
-              child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 30),
             ),
-          ),
-      ]),
+            if (entry.onFav != null)
+              PositionedDirectional(
+                end: 4,
+                top: 4,
+                child: IconButton(
+                  onPressed: entry.onFav,
+                  icon: Icon(entry.fav == true ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      size: 28, color: entry.fav == true ? C.red : Colors.white),
+                ),
+              ),
+            if (playing) const PositionedDirectional(start: 16, top: 16, child: EqBars(size: 18, color: Colors.white)),
+            PositionedDirectional(
+              start: 12,
+              bottom: 12,
+              child: GestureDetector(
+                onTap: entry.onPlay,
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.black.withValues(alpha: .25),
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 26),
+                ),
+              ),
+            ),
+            if (entry.menu != null) PositionedDirectional(end: 2, bottom: 6, child: SizedBox(width: 36, height: 40, child: entry.menu!)),
+          ],
+        ]),
+      ),
     );
   }
 }
@@ -507,18 +513,19 @@ class LibraryCards extends StatelessWidget {
   Widget build(BuildContext context) {
     void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     final cards = [
-      LibCard(icon: Icons.favorite_rounded, iconColor: const Color(0xFFFF4D6A), label: t('favorites'), count: tf('n_items', [app.favorites.length]), tint: cardTints[0], onTap: () => push(const FavoritesPage())),
-      LibCard(icon: Icons.download_rounded, iconColor: const Color(0xFF4FC3FF), label: t('downloads'), count: tf('n_items', [app.downloadItems.length]), tint: cardTints[1], onTap: () => push(const DownloadsPage())),
-      LibCard(icon: Icons.library_music_rounded, iconColor: const Color(0xFFC4A1FF), label: t('playlists'), count: tf('n_playlists', [app.playlists.length]), tint: cardTints[2], onTap: () => push(const PlaylistsPage())),
-      LibCard(icon: Icons.album_rounded, iconColor: const Color(0xFFFFC233), label: t('albums'), count: tf('n_albums', [app.albums.length]), tint: cardTints[3], onTap: () => push(const AlbumsPage())),
-      LibCard(icon: Icons.person_outline_rounded, iconColor: const Color(0xFF34E0C8), label: t('artists'), count: tf('n_artists', [app.artists.length]), tint: cardTints[4], onTap: () => push(const ArtistsPage())),
+      LibCard(icon: Icons.favorite_rounded, label: t('favorites'), count: tf('n_items', [app.favorites.length]), onTap: () => push(const FavoritesPage())),
+      LibCard(icon: Icons.download_outlined, label: t('downloads'), count: tf('n_items', [app.downloadItems.length]), onTap: () => push(const DownloadsPage())),
+      LibCard(
+          icon: Icons.queue_music_rounded, label: t('playlists'), count: tf('n_playlists', [app.playlists.length]), onTap: () => push(const PlaylistsPage())),
+      LibCard(icon: Icons.album_outlined, label: t('albums'), count: tf('n_albums', [app.albums.length]), onTap: () => push(const AlbumsPage())),
+      LibCard(icon: Icons.person_outline_rounded, label: t('artists'), count: tf('n_artists', [app.artists.length]), onTap: () => push(const ArtistsPage())),
       if (!compact)
-        LibCard(icon: Icons.folder_rounded, iconColor: const Color(0xFF67E8F9), label: t('folders'), count: tf('n_folders', [app.folderGroups.length]), tint: cardTints[5], onTap: () => push(const FoldersPage())),
+        LibCard(icon: Icons.folder_outlined, label: t('folders'), count: tf('n_folders', [app.folderRoots.length]), onTap: () => push(const FoldersPage())),
     ];
     final wide = isWide(context);
     if (compact || wide) {
       return SizedBox(
-        height: wide ? 130 : 112,
+        height: wide ? 124 : 106,
         child: Row(children: [
           for (var i = 0; i < cards.length; i++) ...[
             if (i > 0) SizedBox(width: wide ? 14 : 8),

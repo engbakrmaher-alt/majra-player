@@ -1,7 +1,7 @@
 name: majra_player
 description: Majra Player - مشغل ميديا لويندوز وأندرويد بيشغّل كل الصيغ (محرك mpv).
 publish_to: 'none'
-version: 1.2.0+3
+version: 1.3.0+4
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -30,7 +30,7 @@ flutter_launcher_icons:
   ios: false
   image_path: assets/icon.png
   min_sdk_android: 21
-  adaptive_icon_background: "#0D1324"
+  adaptive_icon_background: "#1FA84F"
   adaptive_icon_foreground: assets/icon_fg.png
   windows:
     generate: true
@@ -42,6 +42,7 @@ flutter:
   assets:
     - assets/logo.png
     - assets/icon.png
+    - assets/art/
   fonts:
     - family: Poppins
       fonts:

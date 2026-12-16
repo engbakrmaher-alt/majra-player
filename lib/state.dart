@@ -14,15 +14,51 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'online.dart';
 
-const appVersion = '1.2';
+const appVersion = '1.3';
 
 const videoExt = {
-  'mp4', 'mkv', 'avi', 'wmv', 'mov', 'flv', 'webm', 'm4v', '3gp', 'ts', 'mts', 'm2ts',
-  'mpg', 'mpeg', 'vob', 'asf', 'f4v', 'rm', 'rmvb', 'divx', 'ogv', 'm3u8',
+  'mp4',
+  'mkv',
+  'avi',
+  'wmv',
+  'mov',
+  'flv',
+  'webm',
+  'm4v',
+  '3gp',
+  'ts',
+  'mts',
+  'm2ts',
+  'mpg',
+  'mpeg',
+  'vob',
+  'asf',
+  'f4v',
+  'rm',
+  'rmvb',
+  'divx',
+  'ogv',
+  'm3u8',
 };
 const audioExt = {
-  'mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'oga', 'opus', 'wma', 'amr', 'ape', 'mka',
-  'ac3', 'dts', 'aiff', 'alac', 'mid', 'midi',
+  'mp3',
+  'm4a',
+  'aac',
+  'wav',
+  'flac',
+  'ogg',
+  'oga',
+  'opus',
+  'wma',
+  'amr',
+  'ape',
+  'mka',
+  'ac3',
+  'dts',
+  'aiff',
+  'alac',
+  'mid',
+  'midi',
 };
 const subExt = {'srt', 'ass', 'ssa', 'vtt', 'sub'};
 const _tagExt = {'mp3', 'm4a', 'flac', 'ogg', 'opus', 'oga', 'wav', 'aiff', 'ape', 'mp4'};
@@ -53,6 +89,84 @@ String fmtDur(Duration d) {
   final h = t ~/ 3600, m = (t % 3600) ~/ 60, s = t % 60;
   final ss = s.toString().padLeft(2, '0');
   return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$ss' : '$m:$ss';
+}
+
+int _dashAt(String t) {
+  final m = RegExp(r'\s[-–—]\s').firstMatch(t);
+  if (m == null) return -1;
+  final left = t.substring(0, m.start).trim();
+  if (left.isEmpty || left.length > 40 || RegExp(r'^\d+$').hasMatch(left)) return -1;
+  return m.start;
+}
+
+const _genericDirs = {
+  'music',
+  'audio',
+  'audios',
+  'download',
+  'downloads',
+  'documents',
+  'telegram',
+  'telegram audio',
+  'recordings',
+  'podcasts',
+  'audiobooks',
+  'movies',
+  'videos',
+  'dcim',
+  'whatsapp',
+  'whatsapp audio',
+  'media',
+  'sounds',
+  'songs',
+  'mp3',
+  'majra downloads',
+  'desktop',
+  '0',
+  'emulated',
+  'اغاني',
+  'أغاني',
+  'موسيقى',
+  'تحميلات',
+  'قران',
+  'قرآن',
+  'القرآن',
+  'القران',
+  'القرآن الكريم',
+  'القران الكريم',
+};
+
+/// Artist guessed from "Artist - Title" file names, or from the folder name when
+/// the files are numbered (e.g. a reciter's folder of 001.mp3, 002.mp3 …).
+String guessArtist(String path) {
+  final t = titleOf(path);
+  final i = _dashAt(t);
+  if (i > 0) return t.substring(0, i).trim();
+  if (RegExp(r'^\s*\d{1,4}\b').hasMatch(t)) {
+    final parts = path.split(RegExp(r'[\\/]')).where((s) => s.isNotEmpty).toList();
+    if (parts.length > 1) {
+      final d = parts[parts.length - 2].replaceAll('_', ' ').trim();
+      if (d.isNotEmpty && !_genericDirs.contains(d.toLowerCase()) && !RegExp(r'^\d+$').hasMatch(d)) return d;
+    }
+  }
+  return '';
+}
+
+/// Normalised key for matching artist names (Latin + Arabic).
+String artistKey(String n) {
+  var s = n.toLowerCase().trim();
+  s = s.replaceAll(RegExp('[ً-ْـ]'), '');
+  s = s.replaceAll(RegExp('[أإآ]'), 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي');
+  s = s.replaceAll(RegExp(r'^(الشيخ|الشيخة|القارئ|المنشد|المطرب|المطربة|الفنان|الفنانة|sheikh|shaikh|sheik|qari|dr\.?)\s+'), '');
+  s = s.replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ');
+  return s.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+class FolderNode {
+  FolderNode(this.path, this.name, this.count, this.sample);
+  final String path, name;
+  final int count;
+  final MediaItem? sample;
 }
 
 int fnv(String s) {
@@ -127,12 +241,20 @@ class MediaItem {
     if (r != null && r.title.isNotEmpty) return r.title;
     final m = meta?.title;
     if (m != null && m.trim().isNotEmpty) return m.trim();
+    if (!isUrl && !isVideo) {
+      final t = titleOf(path);
+      final i = _dashAt(t);
+      if (i > 0 && (meta?.artist ?? '').trim().isEmpty) return t.substring(i).replaceFirst(RegExp(r'^\s*[-–—]\s*'), '').trim();
+      return t;
+    }
     return titleOf(path);
   }
 
   String get artist {
     final a = meta?.artist;
-    return (a == null || a.trim().isEmpty) ? '' : a.trim();
+    if (a != null && a.trim().isNotEmpty) return a.trim();
+    if (isUrl || isVideo) return '';
+    return guessArtist(path);
   }
 
   String get album {
@@ -174,8 +296,7 @@ class HistoryEntry {
   int at;
   double get progress => dur > 0 ? (pos / dur).clamp(0.0, 1.0) : 0.0;
   Map<String, dynamic> toJson() => {'p': path, 'o': pos, 'd': dur, 'a': at};
-  static HistoryEntry fromJson(Map<String, dynamic> j) =>
-      HistoryEntry(j['p'] as String, (j['o'] ?? 0) as int, (j['d'] ?? 0) as int, (j['a'] ?? 0) as int);
+  static HistoryEntry fromJson(Map<String, dynamic> j) => HistoryEntry(j['p'] as String, (j['o'] ?? 0) as int, (j['d'] ?? 0) as int, (j['a'] ?? 0) as int);
 }
 
 class AppNote {
@@ -184,8 +305,7 @@ class AppNote {
   final int at;
   bool read;
   Map<String, dynamic> toJson() => {'t': title, 'b': body, 'a': at, 'r': read};
-  static AppNote fromJson(Map<String, dynamic> j) =>
-      AppNote('${j['t']}', '${j['b']}', (j['a'] as num).toInt(), read: j['r'] == true);
+  static AppNote fromJson(Map<String, dynamic> j) => AppNote('${j['t']}', '${j['b']}', (j['a'] as num).toInt(), read: j['r'] == true);
 }
 
 const eqBands = [60, 230, 910, 3600, 14000];
@@ -229,6 +349,30 @@ List<Map<String, dynamic>> _readTags(List<String> paths, String? coverDir) {
 class AppState extends ChangeNotifier {
   final Player player = Player();
   late final VideoController controller = VideoController(player);
+  Timer? _saveTimer;
+
+  // artist photos (cached on disk, looked up online once)
+  Map<String, String> artistPics = {};
+  Set<String> _artistMiss = {};
+  final _artistQueue = <String>[];
+  final _artistAsked = <String>{};
+  bool _artistBusy = false;
+
+  // derived lists, rebuilt only when the library or tags change
+  List<MediaItem>? _audios, _videos;
+  Map<String, List<MediaItem>>? _albums, _artists, _folderGroups;
+  List<String>? _roots;
+  final Map<String, List<FolderNode>> _subCache = {};
+  final Map<String, List<MediaItem>> _filesCache = {};
+
+  void _invalidate() {
+    _audios = _videos = null;
+    _albums = _artists = _folderGroups = null;
+    _roots = null;
+    _subCache.clear();
+    _filesCache.clear();
+  }
+
   SharedPreferences? _prefs;
   final _subs = <StreamSubscription>[];
 
@@ -289,8 +433,8 @@ class AppState extends ChangeNotifier {
   int? _pendingSeekMs;
 
   MediaItem? get current => index >= 0 && index < queue.length ? queue[index] : null;
-  List<MediaItem> get audios => sorted.where((m) => !m.isVideo).toList();
-  List<MediaItem> get videos => sorted.where((m) => m.isVideo).toList();
+  List<MediaItem> get audios => _audios ??= sorted.where((m) => !m.isVideo).toList();
+  List<MediaItem> get videos => _videos ??= sorted.where((m) => m.isVideo).toList();
   int get unread => notes.where((n) => !n.read).length;
 
   MediaItem itemFor(String path) {
@@ -358,7 +502,9 @@ class AppState extends ChangeNotifier {
       await dd.create(recursive: true);
       downloadDir = dd.path;
     } catch (_) {}
+    controller; // create the video output before the first file opens
     _listen();
+    _audioSetup();
     _applyAf();
     if (args.isNotEmpty) unawaited(playPaths(args));
     unawaited(scan());
@@ -438,7 +584,7 @@ class AppState extends ChangeNotifier {
 
   void _onPosition(Duration pos) {
     final now = DateTime.now().millisecondsSinceEpoch;
-    if (now - _lastSave > 5000) {
+    if (now - _lastSave > 10000) {
       _lastSave = now;
       _saveProgress();
     }
@@ -535,9 +681,21 @@ class AppState extends ChangeNotifier {
       final g = e['g'];
       if (g is List && g.length == 5) gains = g.map((v) => (v as num).toDouble()).toList();
     } catch (_) {}
+    try {
+      artistPics = Map<String, String>.from(jsonDecode(p.getString('artistPics') ?? '{}') as Map);
+    } catch (_) {}
+    _artistMiss = (p.getStringList('artistMiss') ?? []).toSet();
   }
 
+  /// Saving is batched: many changes in a row write the settings only once.
   void _save() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 1500), _flush);
+  }
+
+  void _flush() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
     final p = _prefs;
     if (p == null) return;
     p.setStringList('folders', folders);
@@ -557,6 +715,8 @@ class AppState extends ChangeNotifier {
     p.setString('remote', jsonEncode(remote.map((k, v) => MapEntry(k, v.toJson()))));
     p.setString('playlists', jsonEncode(playlists));
     p.setString('eq', jsonEncode({'on': eqOn, 'bass': bass, 'sur': surround, 'loud': loud, 'preset': preset, 'g': gains}));
+    p.setString('artistPics', jsonEncode(artistPics));
+    p.setStringList('artistMiss', _artistMiss.toList());
   }
 
   File? get _metaFile => _supportDir == null ? null : File('$_supportDir${Platform.pathSeparator}meta.json');
@@ -661,7 +821,12 @@ class AppState extends ChangeNotifier {
 
   Future<void> _readAllTags() async {
     final todo = library.values.where((m) => !m.isVideo && !meta.containsKey(m.path) && _tagExt.contains(extOf(m.path))).map((m) => m.path).toList();
-    if (todo.isEmpty) return;
+    if (todo.isEmpty) {
+      for (final a in artists.keys.take(120)) {
+        artistPhoto(a);
+      }
+      return;
+    }
     final dir = _coverDir;
     for (var i = 0; i < todo.length; i += 40) {
       final batch = todo.sublist(i, (i + 40).clamp(0, todo.length));
@@ -682,20 +847,23 @@ class AppState extends ChangeNotifier {
           meta[p] = TrackMeta();
         }
       }
+      _invalidate();
       notifyListeners();
     }
     await _saveMeta();
+    for (final a in artists.keys.take(120)) {
+      artistPhoto(a);
+    }
   }
 
   void _sort() {
+    _invalidate();
     sorted = library.values.toList()..sort((a, b) => (b.modified ?? DateTime(2000)).compareTo(a.modified ?? DateTime(2000)));
   }
 
   List<MediaItem> search(String q, {Kind? kind}) {
     q = q.trim().toLowerCase();
-    return sorted
-        .where((m) => (kind == null || m.kind == kind) && (q.isEmpty || '${m.title} ${m.artist} ${m.album}'.toLowerCase().contains(q)))
-        .toList();
+    return sorted.where((m) => (kind == null || m.kind == kind) && (q.isEmpty || '${m.title} ${m.artist} ${m.album}'.toLowerCase().contains(q))).toList();
   }
 
   List<MediaItem> get favoriteItems => favorites.where(exists).map(itemFor).toList();
@@ -710,7 +878,8 @@ class AppState extends ChangeNotifier {
   }
 
   /// album name → tracks
-  Map<String, List<MediaItem>> get albums {
+  Map<String, List<MediaItem>> get albums => _albums ??= _buildAlbums();
+  Map<String, List<MediaItem>> _buildAlbums() {
     final out = <String, List<MediaItem>>{};
     for (final m in audios) {
       if (m.album.isEmpty) continue;
@@ -720,22 +889,152 @@ class AppState extends ChangeNotifier {
   }
 
   /// artist name → tracks
-  Map<String, List<MediaItem>> get artists {
-    final out = <String, List<MediaItem>>{};
+  Map<String, List<MediaItem>> get artists => _artists ??= _buildArtists();
+  Map<String, List<MediaItem>> _buildArtists() {
+    final byKey = <String, List<MediaItem>>{};
+    final names = <String, String>{};
     for (final m in audios) {
-      if (m.artist.isEmpty) continue;
-      (out[m.artist] ??= []).add(m);
+      final a = m.artist;
+      if (a.isEmpty) continue;
+      final k = artistKey(a);
+      if (k.isEmpty) continue;
+      names.putIfAbsent(k, () => a);
+      (byKey[k] ??= []).add(m);
+    }
+    final keys = byKey.keys.toList()..sort((a, b) => byKey[b]!.length.compareTo(byKey[a]!.length));
+    return {for (final k in keys) names[k]!: byKey[k]!};
+  }
+
+  /// folder path → items
+  Map<String, List<MediaItem>> get folderGroups => _folderGroups ??= _buildFolderGroups();
+  Map<String, List<MediaItem>> _buildFolderGroups() {
+    final out = <String, List<MediaItem>>{};
+    for (final m in sorted) {
+      if (m.isUrl) continue;
+      (out[m.dir] ??= []).add(m);
     }
     return out;
   }
 
-  /// folder path → items
-  Map<String, List<MediaItem>> get folderGroups {
-    final out = <String, List<MediaItem>>{};
-    for (final m in sorted) {
-      (out[m.dir] ??= []).add(m);
+  String _norm(String p) => p.endsWith(Platform.pathSeparator) || p.endsWith('/') ? p.substring(0, p.length - 1) : p;
+  bool _under(String path, String dir) => path.startsWith('$dir/') || path.startsWith('$dir\\');
+
+  /// Top-level folders shown in the folder browser: the scanned roots that hold media,
+  /// plus the folders of files added one by one.
+  List<String> get folderRoots => _roots ??= _buildRoots();
+  List<String> _buildRoots() {
+    final scanRoots = {...autoFolders, ...folders, if (downloadDir != null) downloadDir!}.map(_norm).toList()..sort((a, b) => b.length.compareTo(a.length));
+    final out = <String>{};
+    for (final dir in folderGroups.keys) {
+      String? root;
+      for (final r in scanRoots) {
+        if (dir == r || _under(dir, r)) {
+          root = r;
+          break;
+        }
+      }
+      out.add(root ?? dir);
     }
+    // drop roots nested inside another root
+    final list = out.toList();
+    list.removeWhere((a) => list.any((b) => b != a && _under(a, b)));
+    list.sort((a, b) => baseName(a).toLowerCase().compareTo(baseName(b).toLowerCase()));
+    return list;
+  }
+
+  /// Folders directly inside [path] that contain media somewhere below them.
+  List<FolderNode> subfolders(String path) => _subCache[path] ??= _buildSub(path);
+  List<FolderNode> _buildSub(String path) {
+    final counts = <String, int>{};
+    final samples = <String, MediaItem>{};
+    final cut = path.length + 1;
+    folderGroups.forEach((dir, items) {
+      if (!_under(dir, path)) return;
+      final rest = dir.substring(cut);
+      final j = rest.indexOf(RegExp(r'[\\/]'));
+      final child = '${path}${dir[path.length]}${j < 0 ? rest : rest.substring(0, j)}';
+      counts[child] = (counts[child] ?? 0) + items.length;
+      samples.putIfAbsent(child, () => items.first);
+    });
+    final out = counts.keys.map((c) => FolderNode(c, baseName(c), counts[c]!, samples[c])).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return out;
+  }
+
+  /// Media files directly inside [path], by name.
+  List<MediaItem> filesIn(String path) => _filesCache[path] ??=
+      ([...(folderGroups[path] ?? const <MediaItem>[])]..sort((a, b) => baseName(a.path).toLowerCase().compareTo(baseName(b.path).toLowerCase())));
+
+  /// Number of media files at or below [path].
+  int countUnder(String path) {
+    var n = folderGroups[path]?.length ?? 0;
+    for (final s in subfolders(path)) {
+      n += s.count;
+    }
+    return n;
+  }
+
+  // ---------------------------------------------------------------- artist photos
+  /// Local picture for an artist or reciter, or null. Looks it up online the first time.
+  String? artistPhoto(String name) {
+    final k = artistKey(name);
+    if (k.length < 2) return null;
+    final p = artistPics[k];
+    if (p != null) return p;
+    if (!_artistMiss.contains(k) && _artistAsked.add(k)) {
+      _artistQueue.add(name);
+      scheduleMicrotask(_pumpArtists);
+    }
+    return null;
+  }
+
+  Future<void> _pumpArtists() async {
+    if (_artistBusy || _coverDir == null) return;
+    _artistBusy = true;
+    try {
+      while (_artistQueue.isNotEmpty) {
+        await _fetchArtist(_artistQueue.removeAt(0));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    } finally {
+      _artistBusy = false;
+    }
+  }
+
+  Future<void> _fetchArtist(String name) async {
+    final k = artistKey(name);
+    final arabicName = RegExp('[؀-ۿ]').hasMatch(k);
+    try {
+      final j = await getJson(Uri.https('api.deezer.com', '/search/artist', {'q': name.trim(), 'limit': '5'}));
+      final data = (j is Map && j['data'] is List) ? j['data'] as List : const [];
+      String? url;
+      for (final e in data) {
+        if (e is! Map) continue;
+        final n = artistKey('${e['name'] ?? ''}');
+        final pic = '${e['picture_big'] ?? e['picture_medium'] ?? ''}';
+        if (pic.isEmpty || pic.contains('/artist//') || n.isEmpty) continue;
+        final close = n == k || (n.length >= 4 && k.contains(n)) || (k.length >= 4 && n.contains(k));
+        final popular = arabicName && e == data.first && ((e['nb_fan'] as num?) ?? 0) >= 1000;
+        if (close || popular) {
+          url = pic;
+          break;
+        }
+      }
+      if (url == null) {
+        _artistMiss.add(k);
+        _save();
+        return;
+      }
+      final f = File('$_coverDir${Platform.pathSeparator}art_${fnv(k).toRadixString(16)}.jpg');
+      await downloadFile(url, f, (_) {});
+      if (await f.exists() && await f.length() > 1000) {
+        artistPics[k] = f.path;
+        _save();
+        notifyListeners();
+      }
+    } catch (_) {
+      // offline or blocked: try again next time the app starts
+    }
   }
 
   Future<void> addFolder() async {
@@ -1122,6 +1421,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Make sure every video plays with sound: down-mix 5.1/7.1 tracks to stereo
+  /// (some phones play multichannel tracks silently) and always pick an audio track.
+  void _audioSetup() {
+    _prop('audio-channels', Platform.isAndroid ? 'stereo' : 'auto-safe');
+    _prop('aid', 'auto');
+    _prop('mute', 'no');
+  }
+
+  void _prop(String k, String v) {
+    try {
+      final r = (player.platform as dynamic).setProperty(k, v);
+      if (r is Future) unawaited(r.catchError((Object e) {}));
+    } catch (e) {
+      if (kDebugMode) print('mpv $k: $e');
+    }
+  }
+
   void _applyAf() {
     final f = <String>[];
     if (eqOn) {
@@ -1132,17 +1448,15 @@ class AppState extends ChangeNotifier {
       if (surround) f.add('extrastereo=m=1.8');
       if (loud) f.add('dynaudnorm=f=150:g=15');
     }
-    final af = f.isEmpty ? '' : 'lavfi=[${f.join(',')}]';
-    try {
-      (player.platform as dynamic).setProperty('af', af);
-    } catch (e) {
-      if (kDebugMode) print('af: $e');
-    }
+    // force stereo first so the filters work on any channel layout
+    final af = f.isEmpty ? '' : 'lavfi=[aformat=channel_layouts=stereo,${f.join(',')}]';
+    _prop('af', af);
   }
 
   @override
   void dispose() {
     _saveProgress(force: true);
+    _flush();
     for (final s in _subs) {
       s.cancel();
     }
