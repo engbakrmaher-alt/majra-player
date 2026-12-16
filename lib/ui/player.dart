@@ -20,6 +20,8 @@ class PlayerScreen extends StatefulWidget {
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
+bool _vid(MediaItem i) => i.showsVideo || app.hasVideo;
+
 class _PlayerScreenState extends State<PlayerScreen> {
   bool full = false, locked = false, ui = true;
   Timer? _hide, _hintT;
@@ -69,7 +71,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _bump();
     if (Platform.isAndroid) {
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      if (app.current?.isVideo ?? false) {
+      if (app.current != null && _vid(app.current!)) {
         await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
       }
     } else if (Platform.isWindows) {
@@ -145,10 +147,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
       body = PageBackground(
         child: SafeArea(
           child: Column(children: [
-            Align(alignment: AlignmentDirectional.centerStart, child: IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32))),
+            Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32))),
             Expanded(
               child: app.queue.isEmpty && app.library.isEmpty
-                  ? EmptyState(icon: Icons.play_circle_outline_rounded, title: t('nothing_playing'), actions: [OrangeButton(label: t('open_files'), icon: Icons.file_open_rounded, onTap: app.pickAndPlay)])
+                  ? EmptyState(
+                      icon: Icons.play_circle_outline_rounded,
+                      title: t('nothing_playing'),
+                      actions: [GreenButton(label: t('open_files'), icon: Icons.file_open_rounded, onTap: app.pickAndPlay)])
                   : const Loading(),
             ),
           ]),
@@ -178,9 +185,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // ---------------------------------------------------------------- surfaces
   Widget _surface(MediaItem item) {
-    final content = item.isVideo
+    final content = _vid(item)
         ? Video(controller: app.controller, controls: NoVideoControls, fill: Colors.black)
-        : Container(color: const Color(0xFF0B1020), child: MediaArt(item, iconScale: .28));
+        : ColoredBox(color: Colors.white, child: MediaArt(item, iconScale: .28, decode: 900));
     return LayoutBuilder(builder: (context, c) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -206,13 +213,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
         onDoubleTap: locked || item.isLive ? null : () {},
         child: Stack(fit: StackFit.expand, children: [
           content,
-          if (app.buffering) const Center(child: CircularProgressIndicator(color: C.orange)),
+          if (app.buffering) const Center(child: CircularProgressIndicator(color: C.green)),
           if (hint != null)
             Center(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                 decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(30)),
-                child: Text(hint!, style: brand(20)),
+                child: Text(hint!, style: brand(20, color: Colors.white)),
               ),
             ),
         ]),
@@ -235,8 +242,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Center(
                 child: AspectRatio(
-                  aspectRatio: item.isVideo ? 16 / 9 : 1.12,
-                  child: GlowBorder(radius: 28, width: 1.8, child: _surface(item)),
+                  aspectRatio: _vid(item) ? 16 / 9 : 1.12,
+                  child: GlowBorder(radius: 28, width: 4, child: ClipRRect(borderRadius: BorderRadius.circular(24), child: _surface(item))),
                 ),
               ),
             ),
@@ -247,15 +254,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  Text(item.title,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.text)),
                   const SizedBox(height: 2),
-                  Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Color(0xFFD3D8E6))),
+                  Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: C.muted)),
                 ]),
               ),
               IconButton(
                 onPressed: () => app.toggleFav(item.path),
                 icon: Icon(app.favorites.contains(item.path) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                    size: 30, color: app.favorites.contains(item.path) ? C.red : Colors.white),
+                    size: 30, color: app.favorites.contains(item.path) ? C.red : C.icon),
               ),
             ]),
           ),
@@ -290,12 +298,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: Column(children: [
             Text(t('now_playing'), style: tsMuted.copyWith(fontSize: 12.5)),
             Text(
-              item.isLive ? t('radio') : item.isPodcast ? t('podcasts') : item.isVideo ? t('video') : t('music'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              item.isLive
+                  ? t('radio')
+                  : item.isPodcast
+                      ? t('podcasts')
+                      : _vid(item)
+                          ? t('video')
+                          : t('music'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.text),
             ),
           ]),
         ),
-        if (item.isVideo) IconButton(onPressed: _toggleFull, icon: const Icon(Icons.fullscreen_rounded, size: 30)),
+        if (_vid(item)) IconButton(onPressed: _toggleFull, icon: const Icon(Icons.fullscreen_rounded, size: 30)),
         IconButton(onPressed: () => castSheet(context), icon: const Icon(Icons.cast_rounded)),
         IconButton(onPressed: () => _moreSheet(context), icon: const Icon(Icons.more_vert_rounded)),
       ]),
@@ -319,9 +333,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Column(children: [
-                Icon(icon, color: Colors.white, size: 26),
+                Icon(icon, color: C.green, size: 26),
                 const SizedBox(height: 5),
-                Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFFD3D8E6))),
+                Text(label, style: const TextStyle(fontSize: 13, color: C.muted)),
               ]),
             ),
           ),
@@ -342,7 +356,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 child: Column(children: [
                   Expanded(
                     child: Center(
-                      child: item.isVideo
+                      child: _vid(item)
                           ? GlowBorder(radius: 22, child: _surface(item))
                           : AspectRatio(aspectRatio: 1.12, child: GlowBorder(radius: 28, child: _surface(item))),
                     ),
@@ -351,19 +365,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                        Text(item.title,
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.text)),
                         Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: tsMuted.copyWith(fontSize: 14)),
                       ]),
                     ),
                     IconButton(
                       onPressed: () => app.toggleFav(item.path),
-                      icon: Icon(app.favorites.contains(item.path) ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: app.favorites.contains(item.path) ? C.red : Colors.white),
+                      icon: Icon(app.favorites.contains(item.path) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          color: app.favorites.contains(item.path) ? C.red : C.icon),
                     ),
                     IconButton(onPressed: () => _speedSheet(context), icon: const Icon(Icons.speed_rounded), tooltip: t('speed')),
                     IconButton(onPressed: () => _audioSheet(context), icon: const Icon(Icons.volume_up_rounded), tooltip: t('audio_track')),
                     IconButton(onPressed: () => _subSheet(context), icon: const Icon(Icons.closed_caption_outlined), tooltip: t('subtitles')),
                     IconButton(onPressed: () => openEqualizer(context), icon: const Icon(Icons.tune_rounded), tooltip: t('equalizer')),
-                    if (item.isVideo) IconButton(onPressed: _toggleFull, icon: const Icon(Icons.fullscreen_rounded), tooltip: 'F'),
+                    if (_vid(item)) IconButton(onPressed: _toggleFull, icon: const Icon(Icons.fullscreen_rounded), tooltip: 'F'),
                     IconButton(onPressed: () => _moreSheet(context), icon: const Icon(Icons.more_horiz_rounded)),
                   ]),
                   const SizedBox(height: 6),
@@ -393,7 +409,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Row(children: [
-                      Text('${t('queue')} (${app.queue.length})', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      Text('${t('queue')} (${app.queue.length})', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.text)),
                       const Spacer(),
                       IconButton(onPressed: app.pickAndPlay, icon: const Icon(Icons.add_rounded)),
                     ]),
@@ -422,46 +438,54 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
             ),
           )
-        : Column(children: [
-            Container(
-              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black87, Colors.transparent])),
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 30),
-              child: SafeArea(
-                bottom: false,
-                child: Row(children: [
-                  IconButton(onPressed: _exitFull, icon: const BackButtonIcon()),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
-                  if (!Platform.isWindows)
-                    IconButton(onPressed: () => setState(() => locked = true), icon: const Icon(Icons.lock_outline_rounded), tooltip: t('lock')),
-                  IconButton(onPressed: () => _subSheet(context), icon: const Icon(Icons.closed_caption_outlined)),
-                  IconButton(onPressed: () => _speedSheet(context), icon: const Icon(Icons.speed_rounded)),
-                  IconButton(onPressed: () => _moreSheet(context), icon: const Icon(Icons.more_vert_rounded)),
-                ]),
-              ),
-            ),
-            const Spacer(),
-            Container(
-              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black87, Colors.transparent])),
-              padding: const EdgeInsets.fromLTRB(24, 40, 24, 10),
-              child: SafeArea(
-                top: false,
-                child: Column(children: [
-                  const SeekBar(),
-                  Row(children: [
-                    const Expanded(child: SizedBox()),
-                    const SizedBox(width: 400, child: TransportControls(ring: 66)),
+        : IconTheme(
+            data: const IconThemeData(color: Colors.white),
+            child: Column(children: [
+              Container(
+                decoration: const BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black87, Colors.transparent])),
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 30),
+                child: SafeArea(
+                  bottom: false,
+                  child: Row(children: [
+                    IconButton(onPressed: _exitFull, icon: const BackButtonIcon()),
+                    const SizedBox(width: 6),
                     Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: IconButton(onPressed: _exitFull, icon: const Icon(Icons.fullscreen_exit_rounded, size: 30)),
-                      ),
-                    ),
+                        child: Text(item.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white))),
+                    if (!Platform.isWindows)
+                      IconButton(onPressed: () => setState(() => locked = true), icon: const Icon(Icons.lock_outline_rounded), tooltip: t('lock')),
+                    IconButton(onPressed: () => _subSheet(context), icon: const Icon(Icons.closed_caption_outlined)),
+                    IconButton(onPressed: () => _speedSheet(context), icon: const Icon(Icons.speed_rounded)),
+                    IconButton(onPressed: () => _moreSheet(context), icon: const Icon(Icons.more_vert_rounded)),
                   ]),
-                ]),
+                ),
               ),
-            ),
-          ]);
+              const Spacer(),
+              Container(
+                decoration: const BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black87, Colors.transparent])),
+                padding: const EdgeInsets.fromLTRB(24, 40, 24, 10),
+                child: SafeArea(
+                  top: false,
+                  child: Column(children: [
+                    const SeekBar(light: true),
+                    Row(children: [
+                      const Expanded(child: SizedBox()),
+                      const SizedBox(width: 400, child: TransportControls(ring: 66, light: true)),
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: IconButton(onPressed: _exitFull, icon: const Icon(Icons.fullscreen_exit_rounded, size: 30)),
+                        ),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
+            ]));
     return MouseRegion(
       onHover: (_) => _bump(),
       child: Stack(fit: StackFit.expand, children: [
@@ -526,9 +550,9 @@ void _audioSheet(BuildContext context) {
           if (list.isEmpty) ListTile(title: Text(t('single_audio'))),
           for (final tr in list)
             ListTile(
-              leading: Icon(Icons.audiotrack_rounded, color: tr.id == cur ? C.orange : C.muted),
+              leading: Icon(Icons.audiotrack_rounded, color: tr.id == cur ? C.green : C.muted),
               title: Text(_trackName(tr.id, tr.title, tr.language, '#')),
-              trailing: tr.id == cur ? const Icon(Icons.check_rounded, color: C.orange) : null,
+              trailing: tr.id == cur ? const Icon(Icons.check_rounded, color: C.green) : null,
               onTap: () {
                 app.player.setAudioTrack(tr);
                 Navigator.pop(ctx);
@@ -551,7 +575,7 @@ void _subSheet(BuildContext context) {
         child: ListView(shrinkWrap: true, children: [
           _sheetTitle(t('subtitles')),
           ListTile(
-            leading: const Icon(Icons.file_open_rounded, color: C.orange),
+            leading: const Icon(Icons.file_open_rounded, color: C.green),
             title: Text(t('sub_from_file'), style: const TextStyle(fontWeight: FontWeight.w700)),
             onTap: () async {
               Navigator.pop(ctx);
@@ -560,9 +584,9 @@ void _subSheet(BuildContext context) {
             },
           ),
           ListTile(
-            leading: Icon(Icons.subtitles_off_rounded, color: cur == 'no' ? C.orange : C.muted),
+            leading: Icon(Icons.subtitles_off_rounded, color: cur == 'no' ? C.green : C.muted),
             title: Text(t('no_subtitles')),
-            trailing: cur == 'no' ? const Icon(Icons.check_rounded, color: C.orange) : null,
+            trailing: cur == 'no' ? const Icon(Icons.check_rounded, color: C.green) : null,
             onTap: () {
               app.player.setSubtitleTrack(SubtitleTrack.no());
               Navigator.pop(ctx);
@@ -570,9 +594,9 @@ void _subSheet(BuildContext context) {
           ),
           for (final tr in list)
             ListTile(
-              leading: Icon(Icons.subtitles_rounded, color: tr.id == cur ? C.orange : C.muted),
+              leading: Icon(Icons.subtitles_rounded, color: tr.id == cur ? C.green : C.muted),
               title: Text(_trackName(tr.id, tr.title, tr.language, '#')),
-              trailing: tr.id == cur ? const Icon(Icons.check_rounded, color: C.orange) : null,
+              trailing: tr.id == cur ? const Icon(Icons.check_rounded, color: C.green) : null,
               onTap: () {
                 app.player.setSubtitleTrack(tr);
                 Navigator.pop(ctx);
@@ -617,7 +641,7 @@ void _moreSheet(BuildContext context) {
               ListTile(
                 leading: const Icon(Icons.tune_rounded, color: C.muted),
                 title: Text(t('equalizer')),
-                trailing: Text(app.eqOn ? t('on') : t('off'), style: const TextStyle(color: C.orange, fontWeight: FontWeight.w700)),
+                trailing: Text(app.eqOn ? t('on') : t('off'), style: const TextStyle(color: C.green, fontWeight: FontWeight.w700)),
                 onTap: () {
                   Navigator.pop(ctx);
                   openEqualizer(context);
@@ -632,7 +656,7 @@ void _moreSheet(BuildContext context) {
                     PlaylistMode.loop => t('repeat_all'),
                     PlaylistMode.single => t('repeat_one'),
                   },
-                  style: const TextStyle(color: C.orange, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: C.green, fontWeight: FontWeight.w700),
                 ),
                 onTap: app.cycleMode,
               ),
@@ -644,7 +668,7 @@ void _moreSheet(BuildContext context) {
                   const SizedBox(width: 14),
                   Text(t('sleep_timer'), style: const TextStyle(fontSize: 16)),
                   const Spacer(),
-                  if (left != null) Text(tf('min_left', [left.inMinutes + 1]), style: const TextStyle(color: C.orange)),
+                  if (left != null) Text(tf('min_left', [left.inMinutes + 1]), style: const TextStyle(color: C.green)),
                 ]),
               ),
               Padding(
@@ -652,10 +676,13 @@ void _moreSheet(BuildContext context) {
                 child: Wrap(spacing: 8, runSpacing: 8, children: [
                   Pill(label: t('off'), selected: app.sleepAt == null, onTap: () => app.setSleep(null)),
                   for (final m in [15, 30, 45, 60, 90])
-                    Pill(label: '$m ${t('min')}', selected: false, onTap: () {
-                      app.setSleep(Duration(minutes: m));
-                      toast(context, tf('sleep_set', [m]));
-                    }),
+                    Pill(
+                        label: '$m ${t('min')}',
+                        selected: false,
+                        onTap: () {
+                          app.setSleep(Duration(minutes: m));
+                          toast(context, tf('sleep_set', [m]));
+                        }),
                 ]),
               ),
             ]),

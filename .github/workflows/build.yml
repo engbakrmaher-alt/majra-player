@@ -3,6 +3,8 @@ name: Build installers
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -63,7 +65,7 @@ jobs:
       - name: Build Setup.exe
         shell: pwsh
         env:
-          APP_VERSION: 1.2.${{ github.run_number }}
+          APP_VERSION: 1.3.${{ github.run_number }}
         run: |
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
           & $iscc.FullName installer\setup.iss
@@ -74,6 +76,21 @@ jobs:
         run: |
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           New-Item -ItemType Directory -Force preview | Out-Null
+          # sample files (empty stand-ins) so the folder and artist screens have something to show
+          $m = Join-Path $env:USERPROFILE 'Music'
+          $samples = @(
+            'Amr Diab\Amr Diab - Tamally Maak.mp3', 'Amr Diab\Amr Diab - Nour El Ein.mp3',
+            'Mohamed Mounir\Mohamed Mounir - Ezay.mp3', 'Fairuz - Kifak Inta.mp3',
+            'Quran\Mishary Alafasy\001.mp3', 'Quran\Mishary Alafasy\002.mp3',
+            'Quran\Abdul Basit Abdul Samad\001.mp3', 'Quran\Abdul Basit Abdul Samad\036.mp3',
+            'Quran\Mishary Alafasy\018.mp3', 'Quran\Mishary Alafasy\036.mp3', 'Quran\Mishary Alafasy\055.mp3',
+            'Quran\Mishary Alafasy\067.mp3', 'Quran\Mishary Alafasy\114.mp3'
+          )
+          foreach ($f in $samples) {
+            $path = Join-Path $m $f
+            New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+            [System.IO.File]::WriteAllBytes($path, (New-Object byte[] 120000))
+          }
           function Shot($name, $size, $route) {
             $env:MAJRA_SIZE = $size
             $env:MAJRA_ROUTE = $route
@@ -98,16 +115,30 @@ jobs:
           Shot 'mobile-discover' '412x700' 'discover'
           Shot 'mobile-library' '412x700' 'lib'
           Shot 'mobile-eq' '412x700' 'eq'
+          Shot 'mobile-folders' '412x700' 'folders'
+          $env:MAJRA_PATH = $m
+          Shot 'mobile-folder-music' '412x700' 'folder'
+          $env:MAJRA_PATH = Join-Path $m 'Quran'
+          Shot 'mobile-folder-quran' '412x700' 'folder'
+          Shot 'mobile-artists' '412x700' 'artists'
+          Shot 'mobile-artists-2' '412x700' 'artists'
+          Shot 'mobile-quran' '412x700' 'quran'
+          Shot 'mobile-quran-2' '412x700' 'quran'
+          $env:MAJRA_NAME = 'Mishary Alafasy'
+          Shot 'mobile-reciter' '412x700' 'reciter'
+          Shot 'mobile-settings' '412x700' 'settings'
           Get-ChildItem preview
       - name: Publish previews to branch
         shell: bash
         continue-on-error: true
         run: |
           cd preview
-          git init -q -b previews
+          BR=previews
+          if [ "${{ github.event_name }}" = "pull_request" ]; then BR=previews-pr; fi
+          git init -q -b "$BR"
           git add .
           git -c user.name=ci -c user.email=ci@example.com commit -qm "previews ${{ github.run_number }}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" previews
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$BR"
       - name: Portable zip
         shell: pwsh
         run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath dist\MajraPlayer-Windows-Portable.zip
@@ -118,6 +149,7 @@ jobs:
 
   release:
     needs: [android, windows]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -130,8 +162,8 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.${{ github.run_number }}
-          name: Majra Player 1.2.${{ github.run_number }}
+          tag_name: v1.3.${{ github.run_number }}
+          name: Majra Player 1.3.${{ github.run_number }}
           make_latest: true
           body: |
             **ويندوز:** نزّل `MajraPlayer-Windows-Setup.exe` وثبّته (أو النسخة Portable من غير تثبيت).

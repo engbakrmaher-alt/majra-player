@@ -14,19 +14,27 @@ import 'player.dart';
 import 'settings.dart';
 import 'widgets.dart';
 
+bool _playerOpen = false;
+
+/// Opens the player screen once; a second tap while it is open does nothing
+/// (two video screens on one player leave Android with a frozen picture).
 void openPlayer(BuildContext context) {
-  Navigator.of(context).push(PageRouteBuilder(
-    transitionDuration: const Duration(milliseconds: 380),
-    reverseTransitionDuration: const Duration(milliseconds: 280),
-    pageBuilder: (_, a, __) => const PlayerScreen(),
-    transitionsBuilder: (_, a, __, child) => FadeTransition(
-      opacity: a,
-      child: SlideTransition(
-        position: Tween<Offset>(begin: const Offset(0, .08), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-        child: child,
-      ),
-    ),
-  ));
+  if (_playerOpen) return;
+  _playerOpen = true;
+  Navigator.of(context)
+      .push(PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
+        pageBuilder: (_, a, __) => const PlayerScreen(),
+        transitionsBuilder: (_, a, __, child) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(0, .08), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            child: child,
+          ),
+        ),
+      ))
+      .whenComplete(() => _playerOpen = false);
 }
 
 void openEqualizer(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerScreen()));
@@ -69,6 +77,7 @@ class Shell extends StatelessWidget {
         if (wide) {
           return Scaffold(
             backgroundColor: C.bg,
+            drawer: const AppDrawer(),
             body: PageBackground(
               child: Column(children: [
                 const DesktopTopBar(),
@@ -81,6 +90,7 @@ class Shell extends StatelessWidget {
         return Scaffold(
           backgroundColor: C.bg,
           extendBody: true,
+          drawer: const AppDrawer(),
           body: tab == 0 ? page : PageBackground(child: SafeArea(bottom: false, child: page)),
           bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
             if (tab != 0) const MiniPlayer(),
@@ -93,6 +103,7 @@ class Shell extends StatelessWidget {
 }
 
 // =================================================================== mobile nav
+/// White pill nav bar: green selected pill, big green play button in the middle.
 class NovaNavBar extends StatelessWidget {
   const NovaNavBar({super.key, required this.tab});
   final int tab;
@@ -107,21 +118,15 @@ class NovaNavBar extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: () => nav.value = id,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 240),
-            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-            decoration: sel
-                ? BoxDecoration(
-                    gradient: gOrange,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [BoxShadow(color: C.orange.withValues(alpha: .55), blurRadius: 18)],
-                  )
-                : const BoxDecoration(),
+            duration: const Duration(milliseconds: 200),
+            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+            decoration: sel ? BoxDecoration(gradient: gGreen, borderRadius: BorderRadius.circular(30), boxShadow: greenShadow) : const BoxDecoration(),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(sel ? iconSel : icon, size: 26, color: Colors.white),
+              Icon(sel ? iconSel : icon, size: 25, color: sel ? Colors.white : C.icon),
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(label, style: TextStyle(fontSize: 13, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: Colors.white)),
+                child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? Colors.white : C.icon)),
               ),
             ]),
           ),
@@ -134,24 +139,21 @@ class NovaNavBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         child: SizedBox(
-          height: 86,
+          height: 84,
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
             Container(
-              height: 74,
+              height: 72,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF111A30).withValues(alpha: .94),
+                color: C.surface,
                 borderRadius: BorderRadius.circular(40),
-                border: Border.all(color: C.cyan.withValues(alpha: .25)),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: .5), blurRadius: 24, offset: const Offset(0, 8)),
-                  BoxShadow(color: C.blue.withValues(alpha: .18), blurRadius: 20),
-                ],
+                border: Border.all(color: C.line),
+                boxShadow: const [BoxShadow(color: Color(0x220E3B22), blurRadius: 20, offset: Offset(0, 6))],
               ),
               child: Row(children: [
                 item(0, Icons.home_outlined, Icons.home_rounded, t('home')),
-                item(1, Icons.video_library_outlined, Icons.video_library_rounded, t('library')),
-                const SizedBox(width: 86),
+                item(1, Icons.folder_outlined, Icons.folder_rounded, t('library')),
+                const SizedBox(width: 84),
                 item(2, Icons.explore_outlined, Icons.explore_rounded, t('discover')),
                 item(3, Icons.settings_outlined, Icons.settings_rounded, t('settings')),
               ]),
@@ -162,12 +164,9 @@ class NovaNavBar extends StatelessWidget {
                 listenable: app,
                 builder: (context, _) => PlayRing(
                   playing: false,
-                  filled: true,
-                  size: 78,
+                  size: 74,
                   onTap: () {
-                    if (app.current == null) {
-                      app.resumeOrPlay();
-                    }
+                    if (app.current == null) app.resumeOrPlay();
                     openPlayer(context);
                   },
                 ),
@@ -175,6 +174,64 @@ class NovaNavBar extends StatelessWidget {
             ),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// Side menu behind the ☰ button.
+class AppDrawer extends StatelessWidget {
+  const AppDrawer({super.key});
+  @override
+  Widget build(BuildContext context) {
+    void go(Widget w) {
+      Navigator.pop(context);
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    }
+
+    void tab(int i) {
+      Navigator.pop(context);
+      nav.value = i;
+    }
+
+    Widget row(IconData icon, String label, VoidCallback onTap) => ListTile(
+          leading: Icon(icon, color: C.green),
+          title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: C.text)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          onTap: onTap,
+        );
+    return Drawer(
+      backgroundColor: C.surface,
+      child: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
+          const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 18), child: BrandHeader()),
+          row(Icons.home_outlined, t('home'), () => tab(0)),
+          row(Icons.folder_outlined, t('folders'), () => go(const FoldersPage())),
+          row(Icons.person_outline_rounded, t('artists'), () => go(const ArtistsPage())),
+          row(Icons.album_outlined, t('albums'), () => go(const AlbumsPage())),
+          row(Icons.favorite_border_rounded, t('favorites'), () => go(const FavoritesPage())),
+          row(Icons.queue_music_rounded, t('playlists'), () => go(const PlaylistsPage())),
+          row(Icons.history_rounded, t('history'), () => go(const HistoryPage())),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider()),
+          row(Icons.tune_rounded, t('equalizer'), () {
+            Navigator.pop(context);
+            openEqualizer(context);
+          }),
+          row(Icons.playlist_play_rounded, t('queue'), () => go(const QueuePage())),
+          row(Icons.link_rounded, t('open_url'), () {
+            Navigator.pop(context);
+            openUrlDialog(context);
+          }),
+          row(Icons.create_new_folder_outlined, t('add_folder'), () {
+            Navigator.pop(context);
+            app.addFolder();
+          }),
+          row(Icons.file_open_outlined, t('open_files'), () {
+            Navigator.pop(context);
+            app.pickAndPlay();
+          }),
+          row(Icons.settings_outlined, t('settings'), () => tab(3)),
+        ]),
       ),
     );
   }
@@ -196,10 +253,10 @@ class MiniPlayer extends StatelessWidget {
             onTap: () => openPlayer(context),
             child: Container(
               decoration: BoxDecoration(
-                color: C.surface2.withValues(alpha: .97),
+                color: C.surface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: C.orange.withValues(alpha: .35)),
-                boxShadow: [BoxShadow(color: C.orange.withValues(alpha: .2), blurRadius: 20)],
+                border: Border.all(color: C.line),
+                boxShadow: softShadow,
               ),
               clipBehavior: Clip.antiAlias,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -210,12 +267,15 @@ class MiniPlayer extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                        Text(it.title,
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: C.text)),
                         Text(it.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: tsMuted.copyWith(fontSize: 12)),
                       ]),
                     ),
-                    IconButton(onPressed: app.playPause, icon: Icon(app.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 30)),
-                    IconButton(onPressed: app.next, icon: const Icon(Icons.skip_next_rounded, size: 26)),
+                    IconButton(
+                        onPressed: app.playPause,
+                        icon: Icon(app.playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, size: 36, color: C.green)),
+                    IconButton(onPressed: app.next, icon: const Icon(Icons.skip_next_rounded, size: 26, color: C.icon)),
                   ]),
                 ),
                 const SizedBox(height: 4, child: SeekBar(showTimes: false, height: 4)),
@@ -243,8 +303,11 @@ class DesktopTopBar extends StatelessWidget {
       builder: (context, _) => SizedBox(
         height: 66,
         child: Row(children: [
-          const SizedBox(width: 14),
-          if (onBack != null) IconButton(onPressed: onBack, icon: const BackButtonIcon()),
+          const SizedBox(width: 10),
+          if (onBack != null)
+            IconButton(onPressed: onBack, icon: const BackButtonIcon(), color: C.text)
+          else
+            IconButton(onPressed: () => Scaffold.maybeOf(context)?.openDrawer(), icon: const Icon(Icons.menu_rounded, color: C.text)),
           if (title == null)
             SizedBox(
               width: 236,
@@ -263,7 +326,7 @@ class DesktopTopBar extends StatelessWidget {
             ),
           if (onBack == null) ...[
             Flexible(
-              child: ConstrainedBox(
+                child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: GestureDetector(
                 onTap: () => openSearch(context),
@@ -318,8 +381,8 @@ class _WinBtnState extends State<_WinBtn> {
           child: Container(
             width: 50,
             height: 66,
-            color: hover ? (widget.close ? const Color(0xFFE11D48) : Colors.white10) : Colors.transparent,
-            child: Icon(widget.icon, size: 18, color: C.text),
+            color: hover ? (widget.close ? const Color(0xFFE11D48) : C.surface2) : Colors.transparent,
+            child: Icon(widget.icon, size: 18, color: hover && widget.close ? Colors.white : C.text),
           ),
         ),
       );
@@ -333,12 +396,14 @@ class Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       (0, Icons.home_rounded, t('home')),
-      (1, Icons.video_library_rounded, t('library')),
+      (1, Icons.folder_rounded, t('library')),
       (2, Icons.explore_rounded, t('discover')),
       (3, Icons.settings_rounded, t('settings')),
     ];
     void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     final extra = [
+      (Icons.folder_open_rounded, t('folders'), () => push(const FoldersPage())),
+      (Icons.person_outline_rounded, t('artists'), () => push(const ArtistsPage())),
       (Icons.favorite_rounded, t('favorites'), () => push(const FavoritesPage())),
       (Icons.library_music_rounded, t('playlists'), () => push(const PlaylistsPage())),
       (Icons.history_rounded, t('history'), () => push(const HistoryPage())),
@@ -355,10 +420,10 @@ class Sidebar extends StatelessWidget {
         Glass(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t('add_folder'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text(t('add_folder'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: C.text)),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: OrangeButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, small: true, onTap: app.addFolder)),
+              Expanded(child: GreenButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, small: true, onTap: app.addFolder)),
               const SizedBox(width: 8),
               IconButton.filledTonal(onPressed: app.pickAndPlay, icon: const Icon(Icons.file_open_rounded), tooltip: t('open_files')),
             ]),
@@ -383,9 +448,9 @@ class _NavItem extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         decoration: BoxDecoration(
-          gradient: selected ? gOrange : null,
+          gradient: selected ? gGreen : null,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: selected ? [BoxShadow(color: C.orange.withValues(alpha: .45), blurRadius: 18)] : null,
+          boxShadow: selected ? greenShadow : null,
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -395,9 +460,11 @@ class _NavItem extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(children: [
-                Icon(icon, size: 22, color: selected ? Colors.white : C.muted),
+                Icon(icon, size: 22, color: selected ? Colors.white : C.green),
                 const SizedBox(width: 14),
-                Expanded(child: Text(label, style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? Colors.white : C.text))),
+                Expanded(
+                    child: Text(label,
+                        style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? Colors.white : C.text))),
               ]),
             ),
           ),
@@ -418,9 +485,10 @@ class DesktopNowBar extends StatelessWidget {
         final it = app.current;
         return Container(
           height: 96,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F1729).withValues(alpha: .96),
-            border: Border(top: BorderSide(color: C.orange.withValues(alpha: .25))),
+          decoration: const BoxDecoration(
+            color: C.surface,
+            border: Border(top: BorderSide(color: C.line)),
+            boxShadow: [BoxShadow(color: Color(0x140E3B22), blurRadius: 16, offset: Offset(0, -4))],
           ),
           child: Column(children: [
             if (it != null) const SizedBox(height: 10, child: SeekBar(showTimes: false, height: 10)),
@@ -439,7 +507,10 @@ class DesktopNowBar extends StatelessWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                  Text(it.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: C.text)),
                                   const SizedBox(height: 3),
                                   StreamBuilder<Duration>(
                                     stream: app.player.stream.position,
@@ -491,7 +562,7 @@ class QueueList extends StatelessWidget {
           return EmptyState(
             icon: Icons.queue_music_rounded,
             title: t('queue_empty'),
-            actions: [OrangeButton(label: t('open_files'), icon: Icons.file_open_rounded, onTap: app.pickAndPlay)],
+            actions: [GreenButton(label: t('open_files'), icon: Icons.file_open_rounded, onTap: app.pickAndPlay)],
           );
         }
         return ReorderableListView.builder(
@@ -507,7 +578,7 @@ class QueueList extends StatelessWidget {
               onDismissed: (_) => app.player.remove(i),
               background: Container(
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: C.red.withValues(alpha: .25), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: C.red.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
                 child: const Icon(Icons.delete_rounded, color: C.red),
               ),
               child: MediaTile(

@@ -32,7 +32,8 @@ class EqualizerScreen extends StatelessWidget {
                       child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
                         for (var i = 0; i < 5; i++)
                           Column(children: [
-                            Text('${app.gains[i] > 0 ? '+' : ''}${app.gains[i].round()} dB', style: tsTime.copyWith(color: app.gains[i] == 0 ? C.muted : C.amber, fontSize: 12)),
+                            Text('${app.gains[i] > 0 ? '+' : ''}${app.gains[i].round()} dB',
+                                style: tsTime.copyWith(color: app.gains[i] == 0 ? C.muted : C.amber, fontSize: 12)),
                             const SizedBox(height: 10),
                             Expanded(
                               child: VSlider(
@@ -91,7 +92,7 @@ class EqualizerScreen extends StatelessWidget {
   Widget _fx(String title, IconData icon, bool v, ValueChanged<bool> f) => SwitchListTile(
         value: v,
         onChanged: f,
-        secondary: Icon(icon, color: v ? C.orange : C.muted),
+        secondary: Icon(icon, color: v ? C.green : C.muted),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
       );
 }
@@ -100,7 +101,7 @@ class _GlowWave extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final r = Offset.zero & s;
-    final shader = const LinearGradient(colors: [C.purple, C.pink, C.orange, C.cyan]).createShader(r);
+    final shader = const LinearGradient(colors: [C.greenDeep, C.green, C.greenLight, C.teal]).createShader(r);
     for (var k = 0; k < 3; k++) {
       final p = Path();
       for (var x = 0.0; x <= s.width; x += 3) {
@@ -112,15 +113,19 @@ class _GlowWave extends CustomPainter {
           p.lineTo(x, y);
         }
       }
-      c.drawPath(p, Paint()
-        ..shader = shader
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
-      c.drawPath(p, Paint()
-        ..shader = shader
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2);
+      c.drawPath(
+          p,
+          Paint()
+            ..shader = shader
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 6
+            ..color = const Color(0x33000000));
+      c.drawPath(
+          p,
+          Paint()
+            ..shader = shader
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2);
     }
   }
 
@@ -159,19 +164,16 @@ class _VPainter extends CustomPainter {
     final x = s.width / 2;
     const top = r;
     final bottom = s.height - r;
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(x - tw / 2, top, x + tw / 2, bottom), const Radius.circular(tw)), Paint()..color = Colors.white.withValues(alpha: .1));
+    c.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(x - tw / 2, top, x + tw / 2, bottom), const Radius.circular(tw)), Paint()..color = const Color(0xFFDCE4DF));
     final y = bottom - (bottom - top) * v;
     final fill = RRect.fromRectAndRadius(Rect.fromLTRB(x - tw / 2, y, x + tw / 2, bottom), const Radius.circular(tw));
-    final shader = const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [C.orangeDeep, C.orange, C.amber, C.cyan]).createShader(Rect.fromLTRB(0, top, s.width, bottom));
-    c.drawRRect(fill, Paint()
-      ..shader = shader
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
+    final shader = const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [C.greenDeep, C.green, C.greenLight])
+        .createShader(Rect.fromLTRB(0, top, s.width, bottom));
     c.drawRRect(fill, Paint()..shader = shader);
-    c.drawCircle(Offset(x, y), r + 5, Paint()
-      ..color = C.orange.withValues(alpha: .5)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
-    c.drawCircle(Offset(x, y), r, Paint()..color = Colors.white);
-    c.drawCircle(Offset(x, y), r * .42, Paint()..color = C.orange.withValues(alpha: .45));
+    c.drawCircle(Offset(x, y), r + 2, Paint()..color = C.green);
+    c.drawCircle(Offset(x, y), r - 1, Paint()..color = Colors.white);
+    c.drawCircle(Offset(x, y), r * .4, Paint()..color = C.green);
   }
 
   @override
