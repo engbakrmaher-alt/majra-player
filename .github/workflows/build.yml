@@ -63,7 +63,7 @@ jobs:
       - name: Build Setup.exe
         shell: pwsh
         env:
-          APP_VERSION: 1.2.${{ github.run_number }}
+          APP_VERSION: 1.3.${{ github.run_number }}
         run: |
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
           & $iscc.FullName installer\setup.iss
@@ -74,11 +74,15 @@ jobs:
         run: |
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           New-Item -ItemType Directory -Force preview | Out-Null
-          function Shot($name, $size, $route) {
+          function Shot($name, $size, $route, $file = '') {
             $env:MAJRA_SIZE = $size
             $env:MAJRA_ROUTE = $route
-            $p = Start-Process build\windows\x64\runner\Release\majra_player.exe -PassThru
-            Start-Sleep -Seconds 15
+            if ($file -ne '') {
+              $p = Start-Process build\windows\x64\runner\Release\majra_player.exe -ArgumentList "`"$file`"" -PassThru
+            } else {
+              $p = Start-Process build\windows\x64\runner\Release\majra_player.exe -PassThru
+            }
+            Start-Sleep -Seconds 16
             $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -87,16 +91,19 @@ jobs:
             Stop-Process -Id $p.Id -Force
             Start-Sleep -Seconds 2
           }
-          Shot 'desktop-home' '1000x740' 'home'
+          $video = (Resolve-Path tool\test-video.mp4).Path
           $env:MAJRA_LANG = 'en'
-          Shot 'mobile-home-en' '412x700' 'home'
+          Shot 'desktop-home' '1000x740' 'home'
+          Shot 'desktop-video' '1000x740' 'player' $video
           $env:MAJRA_LANG = 'ar'
           Shot 'mobile-home-ar' '412x700' 'home'
+          Shot 'mobile-video' '412x700' 'player' $video
+          $env:MAJRA_LANG = 'en'
+          Shot 'mobile-home-en' '412x700' 'home'
+          Shot 'mobile-library' '412x700' 'lib'
           $env:MAJRA_CAT = 'radio'
           Shot 'mobile-radio' '412x700' 'home'
           $env:MAJRA_CAT = ''
-          Shot 'mobile-discover' '412x700' 'discover'
-          Shot 'mobile-library' '412x700' 'lib'
           Shot 'mobile-eq' '412x700' 'eq'
           Get-ChildItem preview
       - name: Publish previews to branch
@@ -130,8 +137,8 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.${{ github.run_number }}
-          name: Majra Player 1.2.${{ github.run_number }}
+          tag_name: v1.3.${{ github.run_number }}
+          name: Majra Player 1.3.${{ github.run_number }}
           make_latest: true
           body: |
             **ويندوز:** نزّل `MajraPlayer-Windows-Setup.exe` وثبّته (أو النسخة Portable من غير تثبيت).

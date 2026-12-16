@@ -226,6 +226,18 @@ class PodcastApi {
   }
 }
 
+// ------------------------------------------------------------------ artist photos (Deezer, no key needed)
+Future<String> deezerArtistImage(String name) async {
+  final data = await getJson(Uri.https('api.deezer.com', '/search/artist', {'q': name, 'limit': '1'}));
+  final list = ((data as Map)['data'] as List?) ?? [];
+  if (list.isEmpty) return '';
+  final m = list.first as Map;
+  final pic = '${m['picture_xl'] ?? m['picture_big'] ?? m['picture_medium'] ?? ''}';
+  // Deezer returns a generic placeholder for artists without a photo
+  if (pic.contains('/artist//') || pic.isEmpty) return '';
+  return pic;
+}
+
 // ------------------------------------------------------------------ downloads
 Future<void> downloadFile(String url, File target, void Function(double) onProgress) async {
   final c = HttpClient()..connectionTimeout = const Duration(seconds: 15);

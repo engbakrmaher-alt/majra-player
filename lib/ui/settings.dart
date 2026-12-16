@@ -32,7 +32,9 @@ void profileSheet(BuildContext context) {
               ]),
               const SizedBox(height: 18),
               Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
-                OrangeButton(
+                GreenButton(label: t('change_photo'), icon: Icons.photo_camera_rounded, small: true, onTap: app.pickAvatar),
+                if (app.avatarPath != null) GhostButton(label: t('remove_photo'), icon: Icons.delete_outline_rounded, onTap: app.removeAvatar),
+                GreenButton(
                   label: t('your_name'),
                   icon: Icons.edit_rounded,
                   small: true,
@@ -113,7 +115,7 @@ class SettingsPage extends StatelessWidget {
               const Divider(indent: 16, endIndent: 16),
               _tile(Icons.history_rounded, t('history'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryPage()))),
               const Divider(indent: 16, endIndent: 16),
-              _tile(Icons.link_rounded, t('open_url'), () => openUrlDialog(context)),
+              _tile(Icons.link_rounded, t('open_url'), () => playLink(context)),
             ]),
           ),
           SectionHeader(t('library_folders'), icon: Icons.folder_rounded),
@@ -130,14 +132,14 @@ class SettingsPage extends StatelessWidget {
               for (final d in app.folders)
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.folder_rounded, color: C.orange),
+                  leading: const Icon(Icons.folder_rounded, color: C.green),
                   title: Text(d, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => app.removeFolder(d)),
                 ),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Wrap(spacing: 10, runSpacing: 10, children: [
-                  OrangeButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, small: true, onTap: app.addFolder),
+                  GreenButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, small: true, onTap: app.addFolder),
                   GhostButton(label: t('rescan'), icon: Icons.refresh_rounded, onTap: app.scan),
                 ]),
               ),
@@ -176,10 +178,10 @@ class SettingsPage extends StatelessWidget {
   }
 
   Widget _tile(IconData icon, String title, VoidCallback onTap, {String? trailing}) => ListTile(
-        leading: Icon(icon, color: C.orange),
+        leading: Icon(icon, color: C.green),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (trailing != null) Text(trailing, style: const TextStyle(color: C.orange, fontWeight: FontWeight.w700)),
+          if (trailing != null) Text(trailing, style: const TextStyle(color: C.green, fontWeight: FontWeight.w700)),
           const Icon(Icons.chevron_right_rounded, color: C.muted),
         ]),
         onTap: onTap,
@@ -196,11 +198,11 @@ class _LangCard extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        gradient: selected ? gOrange : null,
+        gradient: selected ? gGreen : null,
         color: selected ? null : C.surface.withValues(alpha: .8),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: selected ? Colors.transparent : C.line),
-        boxShadow: selected ? [BoxShadow(color: C.orange.withValues(alpha: .4), blurRadius: 16)] : null,
+        boxShadow: selected ? [BoxShadow(color: C.green.withValues(alpha: .4), blurRadius: 16)] : null,
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -210,8 +212,8 @@ class _LangCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(children: [
-              Text(label, style: const TextStyle(fontFamily: 'Tajawal', fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
-              Text(sub, style: const TextStyle(fontFamily: 'Tajawal', fontSize: 12.5, color: Colors.white70)),
+              Text(label, style: TextStyle(fontFamily: 'Tajawal', fontSize: 18, fontWeight: FontWeight.w800, color: selected ? Colors.white : C.text)),
+              Text(sub, style: TextStyle(fontFamily: 'Tajawal', fontSize: 12.5, color: selected ? Colors.white70 : C.muted)),
             ]),
           ),
         ),
@@ -265,14 +267,14 @@ class NotificationsPage extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Glass(
                       color: n.read ? null : C.surface2.withValues(alpha: .9),
-                      border: n.read ? null : C.orange.withValues(alpha: .4),
+                      border: n.read ? null : C.green.withValues(alpha: .4),
                       padding: const EdgeInsets.all(14),
                       child: Row(children: [
                         Container(
                           width: 44,
                           height: 44,
-                          decoration: BoxDecoration(shape: BoxShape.circle, gradient: n.read ? null : gOrange, color: n.read ? C.surface2 : null),
-                          child: Icon(icon, color: Colors.white, size: 22),
+                          decoration: BoxDecoration(shape: BoxShape.circle, gradient: n.read ? null : gGreen, color: n.read ? C.surface2 : null),
+                          child: Icon(icon, color: n.read ? C.green : Colors.white, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(

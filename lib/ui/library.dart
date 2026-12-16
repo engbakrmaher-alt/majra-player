@@ -128,7 +128,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 icon: app.query.isNotEmpty ? Icons.search_off_rounded : Icons.video_library_rounded,
                 title: app.query.isNotEmpty ? t('no_results') : t('empty_library'),
                 subtitle: app.query.isNotEmpty ? null : t('empty_library_sub'),
-                actions: app.query.isNotEmpty ? [] : [OrangeButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, onTap: app.addFolder)],
+                actions: app.query.isNotEmpty ? [] : [GreenButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, onTap: app.addFolder)],
               ),
             )
           else if (wide)
@@ -225,7 +225,7 @@ class PlaylistsPage extends StatelessWidget {
                   icon: Icons.library_music_rounded,
                   title: t('no_playlists'),
                   subtitle: t('empty_playlist_sub'),
-                  actions: [OrangeButton(label: t('new_playlist'), icon: Icons.add_rounded, onTap: () => _create(context))],
+                  actions: [GreenButton(label: t('new_playlist'), icon: Icons.add_rounded, onTap: () => _create(context))],
                 )
               : GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
@@ -302,7 +302,7 @@ class CollectionCard extends StatelessWidget {
           child: round
               ? Container(
                   padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: gBorder),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: gGreen),
                   child: ClipOval(child: art),
                 )
               : GlowBorder(radius: 18, width: 1.2, glow: false, child: art),
@@ -376,33 +376,170 @@ class AlbumsPage extends StatelessWidget {
       );
 }
 
+class _PeopleGrid extends StatelessWidget {
+  const _PeopleGrid({required this.title, required this.groups, required this.icon, required this.empty});
+  final String title;
+  final Map<String, List<MediaItem>> Function() groups;
+  final IconData icon;
+  final Widget empty;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final g = groups();
+        final keys = g.keys.toList()..sort((a, b) => g[b]!.length.compareTo(g[a]!.length));
+        return SubPage(
+          title: title,
+          subtitle: tf('n_artists', [keys.length]),
+          child: keys.isEmpty
+              ? empty
+              : GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 160, mainAxisSpacing: 18, crossAxisSpacing: 12, childAspectRatio: .74),
+                  itemCount: keys.length,
+                  itemBuilder: (context, i) {
+                    final k = keys[i];
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PersonPage(name: k, icon: icon, items: () => groups()[k] ?? []))),
+                      child: LayoutBuilder(
+                        builder: (context, c) => Column(children: [
+                          PersonAvatar(name: k, size: c.maxWidth, icon: icon),
+                          const SizedBox(height: 8),
+                          Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: C.text)),
+                          Text(tf('n_tracks', [g[k]!.length]), style: tsMuted.copyWith(fontSize: 12.5)),
+                        ]),
+                      ),
+                    );
+                  },
+                ),
+        );
+      },
+    );
+  }
+}
+
+/// A singer / sheikh page: big photo header + their tracks.
+class PersonPage extends StatelessWidget {
+  const PersonPage({super.key, required this.name, required this.items, required this.icon});
+  final String name;
+  final IconData icon;
+  final List<MediaItem> Function() items;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final list = items();
+        return SubPage(
+          title: name,
+          subtitle: tf('n_tracks', [list.length]),
+          actions: [
+            if (list.isNotEmpty) RoundIcon(icon: Icons.shuffle_rounded, tooltip: t('shuffle'), onTap: () => playFrom(context, [...list]..shuffle(), 0)),
+            if (list.isNotEmpty) RoundIcon(icon: Icons.play_arrow_rounded, active: true, tooltip: t('play_all'), onTap: () => playFrom(context, list, 0)),
+          ],
+          child: ListView(padding: const EdgeInsets.fromLTRB(12, 6, 12, 40), children: [
+            Center(child: PersonAvatar(name: name, size: 150, icon: icon)),
+            const SizedBox(height: 16),
+            for (var i = 0; i < list.length; i++)
+              MediaTile(item: list[i], current: app.current?.path == list[i].path, onTap: () => playFrom(context, list, i)),
+          ]),
+        );
+      },
+    );
+  }
+}
+
 class ArtistsPage extends StatelessWidget {
   const ArtistsPage({super.key});
   @override
-  Widget build(BuildContext context) => _GroupGrid(
+  Widget build(BuildContext context) => _PeopleGrid(
         title: t('artists'),
         groups: () => app.artists,
-        countKey: 'n_artists',
-        icon: Icons.person_rounded,
-        round: true,
-        empty: EmptyState(icon: Icons.person_rounded, title: t('no_albums'), subtitle: t('no_albums_sub')),
+        icon: Icons.mic_external_on_rounded,
+        empty: EmptyState(icon: Icons.person_rounded, title: t('no_artists'), subtitle: t('no_albums_sub')),
       );
 }
 
-class FoldersPage extends StatelessWidget {
-  const FoldersPage({super.key});
+class SheikhsPage extends StatelessWidget {
+  const SheikhsPage({super.key});
   @override
-  Widget build(BuildContext context) => _GroupGrid(
-        title: t('folders'),
-        groups: () => app.folderGroups,
-        countKey: 'n_folders',
-        icon: Icons.folder_rounded,
-        empty: EmptyState(
-          icon: Icons.folder_rounded,
-          title: t('empty_library'),
-          actions: [OrangeButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, onTap: app.addFolder)],
-        ),
+  Widget build(BuildContext context) => _PeopleGrid(
+        title: t('sheikhs'),
+        groups: () => app.sheikhs,
+        icon: Icons.menu_book_rounded,
+        empty: EmptyState(icon: Icons.menu_book_rounded, title: t('no_sheikhs'), subtitle: t('no_sheikhs_sub')),
       );
+}
+
+// =================================================================== folders
+class FoldersPage extends StatelessWidget {
+  const FoldersPage({super.key, this.dir});
+  final String? dir;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final List<(String, int)> subs;
+        final List<MediaItem> files;
+        if (dir == null) {
+          subs = [for (final r in app.folderRoots) (r, app.allUnder(r).length)];
+          files = const [];
+        } else {
+          final c = app.folderContents(dir!);
+          subs = c.$1;
+          files = c.$2;
+        }
+        final all = dir == null ? app.sorted : app.allUnder(dir!);
+        return SubPage(
+          title: dir == null ? t('folders') : baseName(dir!),
+          subtitle: dir == null ? tf('n_folders', [subs.length]) : '${tf('n_folders', [subs.length])}  •  ${tf('n_tracks', [files.length])}',
+          actions: [
+            if (dir == null) RoundIcon(icon: Icons.create_new_folder_rounded, tooltip: t('add_folder'), onTap: app.addFolder),
+            if (all.isNotEmpty) RoundIcon(icon: Icons.play_arrow_rounded, active: true, tooltip: t('play_folder'), onTap: () => playFrom(context, all, 0)),
+          ],
+          child: subs.isEmpty && files.isEmpty
+              ? EmptyState(icon: Icons.folder_off_rounded, title: t('empty_library'), actions: [GreenButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, onTap: app.addFolder)])
+              : ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 40), children: [
+                  if (dir != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                      child: Text(dir!, textDirection: TextDirection.ltr, maxLines: 2, overflow: TextOverflow.ellipsis, style: tsMuted.copyWith(fontSize: 12)),
+                    ),
+                  for (final (d, n) in subs)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Material(
+                        color: C.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          leading: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(color: C.mint, borderRadius: BorderRadius.circular(14)),
+                            child: const Icon(Icons.folder_rounded, color: C.green, size: 28),
+                          ),
+                          title: Text(baseName(d), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: C.text)),
+                          subtitle: Text(tf('n_tracks', [n]), style: tsMuted),
+                          trailing: const Icon(Icons.chevron_right_rounded, color: C.muted),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FoldersPage(dir: d))),
+                        ),
+                      ),
+                    ),
+                  if (files.isNotEmpty && subs.isNotEmpty) const SizedBox(height: 10),
+                  for (var i = 0; i < files.length; i++)
+                    MediaTile(item: files[i], current: app.current?.path == files[i].path, onTap: () => playFrom(context, files, i)),
+                ]),
+        );
+      },
+    );
+  }
 }
 
 // =================================================================== search

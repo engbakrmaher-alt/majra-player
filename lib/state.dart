@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'online.dart';
 
-const appVersion = '1.2';
+const appVersion = '1.3';
 
 const videoExt = {
   'mp4', 'mkv', 'avi', 'wmv', 'mov', 'flv', 'webm', 'm4v', '3gp', 'ts', 'mts', 'm2ts',
@@ -227,8 +227,17 @@ List<Map<String, dynamic>> _readTags(List<String> paths, String? coverDir) {
 }
 
 class AppState extends ChangeNotifier {
-  final Player player = Player();
-  late final VideoController controller = VideoController(player);
+  AppState() {
+    // Create the video output right away: if it's attached after a file is
+    // opened, mpv may keep playing audio only (black picture).
+    controller = VideoController(
+      player,
+      configuration: const VideoControllerConfiguration(enableHardwareAcceleration: true),
+    );
+  }
+
+  final Player player = Player(configuration: const PlayerConfiguration(title: 'Majra Player', bufferSize: 64 * 1024 * 1024));
+  late final VideoController controller;
   SharedPreferences? _prefs;
   final _subs = <StreamSubscription>[];
 
@@ -236,6 +245,9 @@ class AppState extends ChangeNotifier {
   bool arabic = Platform.localeName.toLowerCase().startsWith('ar');
   bool resume = true;
   String userName = '';
+  String? avatarPath;
+  Map<String, String> artistArt = {};
+  final Set<String> _artFetching = {};
   Cat cat = Cat.music;
 
   // library
@@ -503,6 +515,17 @@ class AppState extends ChangeNotifier {
     final ar = p.getBool('arabic');
     if (ar != null) arabic = ar;
     userName = p.getString('name') ?? '';
+    avatarPath = p.getString('avatar');
+    try {
+      artistArt = Map<String, String>.from(jsonDecode(p.getString('artistArt') ?? '{}') as Map);
+    } catch (_) {}
+    // show the last known library instantly, then rescan in the background
+    final known = p.getStringList('known') ?? [];
+    for (final k in known) {
+      final kind = kindOf(k);
+      if (kind != null) library[k] = MediaItem(k, kind);
+    }
+    sorted = library.values.toList();
     history = _jsonList('history', HistoryEntry.fromJson);
     favStations = _jsonList('stations', Station.fromJson);
     subscriptions = _jsonList('subs', Podcast.fromJson);
@@ -546,6 +569,8 @@ class AppState extends ChangeNotifier {
     p.setBool('resume', resume);
     p.setBool('arabic', arabic);
     p.setString('name', userName);
+    if (avatarPath != null) p.setString('avatar', avatarPath!);
+    p.setString('artistArt', jsonEncode(artistArt));
     p.setString('history', jsonEncode(history.map((e) => e.toJson()).toList()));
     p.setString('stations', jsonEncode(favStations.map((e) => e.toJson()).toList()));
     p.setString('subs', jsonEncode(subscriptions.map((e) => e.toJson()).toList()));
@@ -637,7 +662,7 @@ class AppState extends ChangeNotifier {
       if (fresh > 0 && known.isNotEmpty) addNote('note_new_files', '$fresh');
     }
     _scannedOnce = true;
-    _prefs?.setStringList('known', found.keys.toList());
+    _prefs?.setStringList('known', sorted.map((m) => m.path).toList());
     notifyListeners();
     unawaited(_readAllTags());
   }
@@ -719,15 +744,6 @@ class AppState extends ChangeNotifier {
     return out;
   }
 
-  /// artist name → tracks
-  Map<String, List<MediaItem>> get artists {
-    final out = <String, List<MediaItem>>{};
-    for (final m in audios) {
-      if (m.artist.isEmpty) continue;
-      (out[m.artist] ??= []).add(m);
-    }
-    return out;
-  }
 
   /// folder path → items
   Map<String, List<MediaItem>> get folderGroups {
@@ -810,6 +826,134 @@ class AppState extends ChangeNotifier {
   void setQuery(String q) {
     query = q;
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- profile
+  Future<void> pickAvatar() async {
+    final f = await FilePicker.pickFile(type: FileType.image);
+    final src = f?.path;
+    if (src == null) return;
+    try {
+      final dir = _supportDir ?? (await getApplicationSupportDirectory()).path;
+      final ext = extOf(src).isEmpty ? 'jpg' : extOf(src);
+      final dst = File('$dir${Platform.pathSeparator}avatar_${DateTime.now().millisecondsSinceEpoch}.$ext');
+      await File(src).copy(dst.path);
+      final old = avatarPath;
+      avatarPath = dst.path;
+      if (old != null && old != dst.path) {
+        try {
+          await File(old).delete();
+        } catch (_) {}
+      }
+      _prefs?.setString('avatar', dst.path);
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  void removeAvatar() {
+    avatarPath = null;
+    _prefs?.remove('avatar');
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- singers & sheikhs
+  static const _reciterWords = [
+    'الشيخ', 'شيخ', 'قرآن', 'قران', 'القرآن', 'سورة', 'سوره', 'تلاوة', 'تلاوه', 'ترتيل', 'تجويد', 'ابتهال', 'ابتهالات', 'مصحف',
+    'العفاسي', 'عبد الباسط', 'عبدالباسط', 'المنشاوي', 'الحصري', 'السديس', 'الشريم', 'المعيقلي', 'الدوسري', 'الغامدي', 'القطامي',
+    'أبكر', 'ابكر', 'فارس عباد', 'الطبلاوي', 'محمد رفعت', 'إسلام صبحي', 'اسلام صبحي', 'البلوشي', 'العجمي', 'النقشبندي', 'الطوخي',
+    'sheikh', 'shaikh', 'quran', 'koran', 'surah', 'sura ', 'tilawa', 'recitation', 'alafasy', 'afasy', 'abdul basit', 'abdulbasit',
+    'minshawi', 'husary', 'hussary', 'sudais', 'shuraim', 'muaiqly', 'dosari', 'ghamdi', 'qatami', 'abkar', 'tablawi', 'naqshabandi',
+  ];
+
+  bool isReciter(MediaItem m) {
+    if (m.isVideo) return false;
+    final s = '${m.artist} ${m.album} ${m.title} ${m.path}'.toLowerCase();
+    return _reciterWords.any(s.contains);
+  }
+
+  String _personOf(MediaItem m) => m.artist.isNotEmpty ? m.artist : baseName(m.dir);
+
+  /// singer name → tracks (Quran reciters are listed under [sheikhs])
+  Map<String, List<MediaItem>> get artists {
+    final out = <String, List<MediaItem>>{};
+    for (final m in audios) {
+      if (m.artist.isEmpty || isReciter(m)) continue;
+      (out[m.artist] ??= []).add(m);
+    }
+    return out;
+  }
+
+  /// reciter name → tracks
+  Map<String, List<MediaItem>> get sheikhs {
+    final out = <String, List<MediaItem>>{};
+    for (final m in audios) {
+      if (!isReciter(m)) continue;
+      (out[_personOf(m)] ??= []).add(m);
+    }
+    return out;
+  }
+
+  /// Photo URL for a singer / sheikh (looked up once, then cached).
+  String? artistImage(String name) {
+    final cached = artistArt[name];
+    if (cached != null) return cached.isEmpty ? null : cached;
+    if (_artFetching.length < 4 && _artFetching.add(name)) {
+      deezerArtistImage(name).then((url) {
+        artistArt[name] = url;
+      }).catchError((Object _) {
+        // offline: try again next time
+      }).whenComplete(() {
+        _artFetching.remove(name);
+        _save();
+        notifyListeners();
+      });
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- folders
+  /// Top-level library folders that actually contain media.
+  List<String> get folderRoots {
+    final sep = Platform.pathSeparator;
+    final roots = <String>[];
+    for (final r in {...autoFolders, ...folders, if (downloadDir != null) downloadDir!}) {
+      final pre = r.endsWith(sep) ? r : '$r$sep';
+      if (sorted.any((m) => m.path.startsWith(pre))) roots.add(r);
+    }
+    for (final m in sorted) {
+      if (m.isUrl) continue;
+      final inRoot = roots.any((r) => m.path.startsWith(r.endsWith(sep) ? r : '$r$sep'));
+      if (!inRoot && !roots.contains(m.dir)) roots.add(m.dir);
+    }
+    return roots;
+  }
+
+  /// Direct sub-folders of [dir] (with how many files are under each) and the files in it.
+  (List<(String, int)>, List<MediaItem>) folderContents(String dir) {
+    final sep = Platform.pathSeparator;
+    final pre = dir.endsWith(sep) ? dir : '$dir$sep';
+    final subs = <String, int>{};
+    final files = <MediaItem>[];
+    for (final m in sorted) {
+      if (!m.path.startsWith(pre)) continue;
+      final rest = m.path.substring(pre.length);
+      final i = rest.indexOf(sep);
+      if (i < 0) {
+        files.add(m);
+      } else {
+        final sub = '$pre${rest.substring(0, i)}';
+        subs[sub] = (subs[sub] ?? 0) + 1;
+      }
+    }
+    final list = subs.entries.map((e) => (e.key, e.value)).toList()..sort((a, b) => baseName(a.$1).toLowerCase().compareTo(baseName(b.$1).toLowerCase()));
+    files.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    return (list, files);
+  }
+
+  List<MediaItem> allUnder(String dir) {
+    final sep = Platform.pathSeparator;
+    final pre = dir.endsWith(sep) ? dir : '$dir$sep';
+    return sorted.where((m) => m.path.startsWith(pre)).toList();
   }
 
   // ---------------------------------------------------------------- playlists
@@ -1078,6 +1222,8 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------- equalizer
+  bool get fxSupported => !Platform.isAndroid;
+
   void setEqOn(bool v) {
     eqOn = v;
     _eqChanged();
@@ -1128,9 +1274,11 @@ class AppState extends ChangeNotifier {
       for (var i = 0; i < 5; i++) {
         if (gains[i].abs() >= 0.5) f.add('equalizer=f=${eqBands[i]}:t=o:w=1.2:g=${gains[i].toStringAsFixed(1)}');
       }
-      if (bass) f.add('bass=g=8:f=110');
-      if (surround) f.add('extrastereo=m=1.8');
-      if (loud) f.add('dynaudnorm=f=150:g=15');
+      // The Android engine only ships the `equalizer` filter; anything else would
+      // silence the audio, so bass boost is done with a low equalizer band there.
+      if (bass) f.add(fxSupported ? 'bass=g=8:f=110' : 'equalizer=f=80:t=o:w=2:g=7');
+      if (surround && fxSupported) f.add('extrastereo=m=1.8');
+      if (loud && fxSupported) f.add('dynaudnorm=f=150:g=15');
     }
     final af = f.isEmpty ? '' : 'lavfi=[${f.join(',')}]';
     try {

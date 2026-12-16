@@ -14,6 +14,9 @@ for G in android/app/build.gradle.kts android/app/build.gradle; do
     grep -n "compileSdk" "$G" || true
   fi
 done
+if [ -d windows/runner/resources ]; then
+  cp installer/app_icon.ico windows/runner/resources/app_icon.ico
+fi
 W=windows/runner/main.cpp
 if [ -f "$W" ]; then
   sed -i 's/L"majra_player"/L"Majra Player"/' "$W"

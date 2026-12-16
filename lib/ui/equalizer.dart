@@ -71,10 +71,12 @@ class EqualizerScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Column(children: [
                       _fx(t('bass_boost'), Icons.speaker_rounded, app.bass, app.setBass),
-                      const Divider(indent: 16, endIndent: 16),
-                      _fx(t('virtual_surround'), Icons.surround_sound_rounded, app.surround, app.setSurround),
-                      const Divider(indent: 16, endIndent: 16),
-                      _fx(t('loudness'), Icons.graphic_eq_rounded, app.loud, app.setLoud),
+                      if (app.fxSupported) ...[
+                        const Divider(indent: 16, endIndent: 16),
+                        _fx(t('virtual_surround'), Icons.surround_sound_rounded, app.surround, app.setSurround),
+                        const Divider(indent: 16, endIndent: 16),
+                        _fx(t('loudness'), Icons.graphic_eq_rounded, app.loud, app.setLoud),
+                      ],
                     ]),
                   ),
                   const SizedBox(height: 16),
@@ -91,7 +93,7 @@ class EqualizerScreen extends StatelessWidget {
   Widget _fx(String title, IconData icon, bool v, ValueChanged<bool> f) => SwitchListTile(
         value: v,
         onChanged: f,
-        secondary: Icon(icon, color: v ? C.orange : C.muted),
+        secondary: Icon(icon, color: v ? C.green : C.muted),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
       );
 }
@@ -100,7 +102,7 @@ class _GlowWave extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final r = Offset.zero & s;
-    final shader = const LinearGradient(colors: [C.purple, C.pink, C.orange, C.cyan]).createShader(r);
+    final shader = const LinearGradient(colors: [C.purple, C.pink, C.green, C.cyan]).createShader(r);
     for (var k = 0; k < 3; k++) {
       final p = Path();
       for (var x = 0.0; x <= s.width; x += 3) {
@@ -159,19 +161,19 @@ class _VPainter extends CustomPainter {
     final x = s.width / 2;
     const top = r;
     final bottom = s.height - r;
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(x - tw / 2, top, x + tw / 2, bottom), const Radius.circular(tw)), Paint()..color = Colors.white.withValues(alpha: .1));
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(x - tw / 2, top, x + tw / 2, bottom), const Radius.circular(tw)), Paint()..color = const Color(0xFFDCE5DE));
     final y = bottom - (bottom - top) * v;
     final fill = RRect.fromRectAndRadius(Rect.fromLTRB(x - tw / 2, y, x + tw / 2, bottom), const Radius.circular(tw));
-    final shader = const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [C.orangeDeep, C.orange, C.amber, C.cyan]).createShader(Rect.fromLTRB(0, top, s.width, bottom));
+    final shader = const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [C.greenDeep, C.green, C.amber, C.cyan]).createShader(Rect.fromLTRB(0, top, s.width, bottom));
     c.drawRRect(fill, Paint()
       ..shader = shader
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
     c.drawRRect(fill, Paint()..shader = shader);
     c.drawCircle(Offset(x, y), r + 5, Paint()
-      ..color = C.orange.withValues(alpha: .5)
+      ..color = C.green.withValues(alpha: .5)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
     c.drawCircle(Offset(x, y), r, Paint()..color = Colors.white);
-    c.drawCircle(Offset(x, y), r * .42, Paint()..color = C.orange.withValues(alpha: .45));
+    c.drawCircle(Offset(x, y), r * .42, Paint()..color = C.green.withValues(alpha: .45));
   }
 
   @override

@@ -199,7 +199,7 @@ class StationCard extends StatelessWidget {
             child: SizedBox(
               width: 108,
               height: 108,
-              child: Container(color: const Color(0xFF101828), padding: const EdgeInsets.all(10), child: NetArt(url: station.favicon, seed: station.url, icon: Icons.radio_rounded, fit: BoxFit.contain)),
+              child: Container(color: Colors.white, padding: const EdgeInsets.all(10), child: NetArt(url: station.favicon, seed: station.url, icon: Icons.radio_rounded, fit: BoxFit.contain)),
             ),
           ),
           const SizedBox(height: 6),
@@ -235,7 +235,7 @@ class StationTile extends StatelessWidget {
                 child: Container(
                   width: 58,
                   height: 58,
-                  color: const Color(0xFF101828),
+                  color: Colors.white,
                   padding: const EdgeInsets.all(5),
                   child: NetArt(url: station.favicon, seed: station.url, icon: Icons.radio_rounded, fit: BoxFit.contain),
                 ),
@@ -243,7 +243,7 @@ class StationTile extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(station.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: cur ? C.orange : C.text)),
+                  Text(station.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: cur ? C.green : C.text)),
                   const SizedBox(height: 3),
                   Text(station.info, maxLines: 1, overflow: TextOverflow.ellipsis, style: tsMuted.copyWith(fontSize: 12.5)),
                 ]),
@@ -396,12 +396,12 @@ class EpisodeTile extends StatelessWidget {
                   width: 42,
                   height: 42,
                   margin: const EdgeInsetsDirectional.only(end: 12),
-                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: cur ? gOrange : null, color: cur ? null : C.surface2),
-                  child: Icon(cur && app.playing ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded, color: Colors.white),
+                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: cur ? gGreen : null, color: cur ? null : C.surface2),
+                  child: Icon(cur && app.playing ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded, color: cur ? Colors.white : C.green),
                 ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.3, color: cur ? C.orange : C.text)),
+                  Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.3, color: cur ? C.green : C.text)),
                   const SizedBox(height: 3),
                   Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: tsMuted.copyWith(fontSize: 12)),
                 ]),
@@ -463,7 +463,7 @@ class _PodcastPageState extends State<PodcastPage> {
                         Wrap(spacing: 8, runSpacing: 8, children: [
                           sub
                               ? GhostButton(label: t('subscribed'), icon: Icons.check_rounded, onTap: () => app.toggleSubscribe(p))
-                              : OrangeButton(label: t('subscribe'), icon: Icons.add_rounded, small: true, onTap: () => app.toggleSubscribe(p)),
+                              : GreenButton(label: t('subscribe'), icon: Icons.add_rounded, small: true, onTap: () => app.toggleSubscribe(p)),
                           if (eps.isNotEmpty)
                             GhostButton(label: t('play'), icon: Icons.play_arrow_rounded, onTap: () {
                               app.playEpisodes(eps, 0, podcast: p);

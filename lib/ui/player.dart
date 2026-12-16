@@ -148,7 +148,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             Align(alignment: AlignmentDirectional.centerStart, child: IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32))),
             Expanded(
               child: app.queue.isEmpty && app.library.isEmpty
-                  ? EmptyState(icon: Icons.play_circle_outline_rounded, title: t('nothing_playing'), actions: [OrangeButton(label: t('open_files'), icon: Icons.file_open_rounded, onTap: app.pickAndPlay)])
+                  ? EmptyState(icon: Icons.play_circle_outline_rounded, title: t('nothing_playing'), actions: [GreenButton(label: t('open_files'), icon: Icons.file_open_rounded, onTap: app.pickAndPlay)])
                   : const Loading(),
             ),
           ]),
@@ -180,7 +180,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Widget _surface(MediaItem item) {
     final content = item.isVideo
         ? Video(controller: app.controller, controls: NoVideoControls, fill: Colors.black)
-        : Container(color: const Color(0xFF0B1020), child: MediaArt(item, iconScale: .28));
+        : Container(color: Colors.white, child: MediaArt(item, iconScale: .28, cache: 900));
     return LayoutBuilder(builder: (context, c) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -206,7 +206,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         onDoubleTap: locked || item.isLive ? null : () {},
         child: Stack(fit: StackFit.expand, children: [
           content,
-          if (app.buffering) const Center(child: CircularProgressIndicator(color: C.orange)),
+          if (app.buffering) const Center(child: CircularProgressIndicator(color: C.green)),
           if (hint != null)
             Center(
               child: Container(
@@ -249,13 +249,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Color(0xFFD3D8E6))),
+                  Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: C.muted)),
                 ]),
               ),
               IconButton(
                 onPressed: () => app.toggleFav(item.path),
                 icon: Icon(app.favorites.contains(item.path) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                    size: 30, color: app.favorites.contains(item.path) ? C.red : Colors.white),
+                    size: 30, color: app.favorites.contains(item.path) ? C.green : C.icon),
               ),
             ]),
           ),
@@ -319,9 +319,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Column(children: [
-                Icon(icon, color: Colors.white, size: 26),
+                Icon(icon, color: C.icon, size: 26),
                 const SizedBox(height: 5),
-                Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFFD3D8E6))),
+                Text(label, style: const TextStyle(fontSize: 13, color: C.text2)),
               ]),
             ),
           ),
@@ -357,7 +357,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ),
                     IconButton(
                       onPressed: () => app.toggleFav(item.path),
-                      icon: Icon(app.favorites.contains(item.path) ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: app.favorites.contains(item.path) ? C.red : Colors.white),
+                      icon: Icon(app.favorites.contains(item.path) ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: app.favorites.contains(item.path) ? C.green : C.icon),
                     ),
                     IconButton(onPressed: () => _speedSheet(context), icon: const Icon(Icons.speed_rounded), tooltip: t('speed')),
                     IconButton(onPressed: () => _audioSheet(context), icon: const Icon(Icons.volume_up_rounded), tooltip: t('audio_track')),
@@ -447,10 +447,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: SafeArea(
                 top: false,
                 child: Column(children: [
-                  const SeekBar(),
+                  const SeekBar(light: true),
                   Row(children: [
                     const Expanded(child: SizedBox()),
-                    const SizedBox(width: 400, child: TransportControls(ring: 66)),
+                    const SizedBox(width: 400, child: TransportControls(ring: 66, light: true)),
                     Expanded(
                       child: Align(
                         alignment: AlignmentDirectional.centerEnd,
@@ -471,7 +471,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: AnimatedOpacity(
             opacity: ui ? 1 : 0,
             duration: const Duration(milliseconds: 250),
-            child: Listener(onPointerDown: (_) => _bump(), child: overlay),
+            child: Listener(
+              onPointerDown: (_) => _bump(),
+              child: IconTheme(
+                data: const IconThemeData(color: Colors.white),
+                child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: overlay),
+              ),
+            ),
           ),
         ),
       ]),
@@ -526,9 +532,9 @@ void _audioSheet(BuildContext context) {
           if (list.isEmpty) ListTile(title: Text(t('single_audio'))),
           for (final tr in list)
             ListTile(
-              leading: Icon(Icons.audiotrack_rounded, color: tr.id == cur ? C.orange : C.muted),
+              leading: Icon(Icons.audiotrack_rounded, color: tr.id == cur ? C.green : C.muted),
               title: Text(_trackName(tr.id, tr.title, tr.language, '#')),
-              trailing: tr.id == cur ? const Icon(Icons.check_rounded, color: C.orange) : null,
+              trailing: tr.id == cur ? const Icon(Icons.check_rounded, color: C.green) : null,
               onTap: () {
                 app.player.setAudioTrack(tr);
                 Navigator.pop(ctx);
@@ -551,7 +557,7 @@ void _subSheet(BuildContext context) {
         child: ListView(shrinkWrap: true, children: [
           _sheetTitle(t('subtitles')),
           ListTile(
-            leading: const Icon(Icons.file_open_rounded, color: C.orange),
+            leading: const Icon(Icons.file_open_rounded, color: C.green),
             title: Text(t('sub_from_file'), style: const TextStyle(fontWeight: FontWeight.w700)),
             onTap: () async {
               Navigator.pop(ctx);
@@ -560,9 +566,9 @@ void _subSheet(BuildContext context) {
             },
           ),
           ListTile(
-            leading: Icon(Icons.subtitles_off_rounded, color: cur == 'no' ? C.orange : C.muted),
+            leading: Icon(Icons.subtitles_off_rounded, color: cur == 'no' ? C.green : C.muted),
             title: Text(t('no_subtitles')),
-            trailing: cur == 'no' ? const Icon(Icons.check_rounded, color: C.orange) : null,
+            trailing: cur == 'no' ? const Icon(Icons.check_rounded, color: C.green) : null,
             onTap: () {
               app.player.setSubtitleTrack(SubtitleTrack.no());
               Navigator.pop(ctx);
@@ -570,9 +576,9 @@ void _subSheet(BuildContext context) {
           ),
           for (final tr in list)
             ListTile(
-              leading: Icon(Icons.subtitles_rounded, color: tr.id == cur ? C.orange : C.muted),
+              leading: Icon(Icons.subtitles_rounded, color: tr.id == cur ? C.green : C.muted),
               title: Text(_trackName(tr.id, tr.title, tr.language, '#')),
-              trailing: tr.id == cur ? const Icon(Icons.check_rounded, color: C.orange) : null,
+              trailing: tr.id == cur ? const Icon(Icons.check_rounded, color: C.green) : null,
               onTap: () {
                 app.player.setSubtitleTrack(tr);
                 Navigator.pop(ctx);
@@ -617,7 +623,7 @@ void _moreSheet(BuildContext context) {
               ListTile(
                 leading: const Icon(Icons.tune_rounded, color: C.muted),
                 title: Text(t('equalizer')),
-                trailing: Text(app.eqOn ? t('on') : t('off'), style: const TextStyle(color: C.orange, fontWeight: FontWeight.w700)),
+                trailing: Text(app.eqOn ? t('on') : t('off'), style: const TextStyle(color: C.green, fontWeight: FontWeight.w700)),
                 onTap: () {
                   Navigator.pop(ctx);
                   openEqualizer(context);
@@ -632,7 +638,7 @@ void _moreSheet(BuildContext context) {
                     PlaylistMode.loop => t('repeat_all'),
                     PlaylistMode.single => t('repeat_one'),
                   },
-                  style: const TextStyle(color: C.orange, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: C.green, fontWeight: FontWeight.w700),
                 ),
                 onTap: app.cycleMode,
               ),
@@ -644,7 +650,7 @@ void _moreSheet(BuildContext context) {
                   const SizedBox(width: 14),
                   Text(t('sleep_timer'), style: const TextStyle(fontSize: 16)),
                   const Spacer(),
-                  if (left != null) Text(tf('min_left', [left.inMinutes + 1]), style: const TextStyle(color: C.orange)),
+                  if (left != null) Text(tf('min_left', [left.inMinutes + 1]), style: const TextStyle(color: C.green)),
                 ]),
               ),
               Padding(

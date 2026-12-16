@@ -6,6 +6,7 @@ import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import 'equalizer.dart';
+import 'player.dart';
 import 'shell.dart';
 import 'widgets.dart';
 
@@ -44,6 +45,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
       ));
       if (route == 'eq') navigator.push(MaterialPageRoute(builder: (_) => const EqualizerScreen()));
+      if (route == 'player') navigator.push(MaterialPageRoute(builder: (_) => const PlayerScreen()));
     });
   }
 
@@ -71,7 +73,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 child: ScaleTransition(
                   scale: scale,
                   child: Container(
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(40), boxShadow: [BoxShadow(color: C.orange.withValues(alpha: .4), blurRadius: 80, spreadRadius: 4)]),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(40), boxShadow: [BoxShadow(color: C.green.withValues(alpha: .4), blurRadius: 80, spreadRadius: 4)]),
                     child: Image.asset('assets/icon.png', width: 170, height: 170),
                   ),
                 ),
@@ -82,7 +84,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 child: Column(children: [
                   Text('Majra Player', style: brand(38)),
                   const SizedBox(height: 10),
-                  Text(t('tagline'), style: const TextStyle(color: Color(0xFFD3D8E6), fontSize: 16)),
+                  Text(t('tagline'), style: const TextStyle(color: C.text2, fontSize: 16)),
                 ]),
               ),
               const Spacer(flex: 4),
@@ -91,18 +93,18 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 builder: (_, __) => Container(
                   width: 210,
                   height: 5,
-                  decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(4)),
+                  decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(4)),
                   alignment: AlignmentDirectional.centerStart,
                   child: FractionallySizedBox(
                     widthFactor: Curves.easeInOut.transform(prog.value),
                     child: Container(
-                      decoration: BoxDecoration(gradient: gOrangeH, borderRadius: BorderRadius.circular(4), boxShadow: [BoxShadow(color: C.orange.withValues(alpha: .7), blurRadius: 10)]),
+                      decoration: BoxDecoration(gradient: gGreenH, borderRadius: BorderRadius.circular(4), boxShadow: [BoxShadow(color: C.green.withValues(alpha: .7), blurRadius: 10)]),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              Text(t('loading'), style: const TextStyle(color: Color(0xFFD3D8E6), fontSize: 14)),
+              Text(t('loading'), style: const TextStyle(color: C.text2, fontSize: 14)),
               const SizedBox(height: 46),
             ]),
           ),
