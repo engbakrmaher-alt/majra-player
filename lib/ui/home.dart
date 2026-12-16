@@ -426,7 +426,9 @@ class _HeroAreaState extends State<HeroArea> {
       return GestureDetector(onTap: app.pickAndPlay, child: _empty(emptyIcon, t('pick_something')));
     }
     final cur = app.current?.path;
-    final start = math.max(0, entries.indexWhere((e) => e.id == cur));
+    final found = entries.indexWhere((e) => e.id == cur);
+    // nothing playing: start on the second card so there are cards on both sides, like the design
+    final start = found >= 0 ? found : (entries.length >= 3 ? 1 : 0);
     return CoverFlow(
       key: ValueKey('${app.cat}-${entries.length}-${entries.first.id}'),
       height: widget.height,

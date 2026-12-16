@@ -1008,18 +1008,30 @@ class AppState extends ChangeNotifier {
       final j = await getJson(Uri.https('api.deezer.com', '/search/artist', {'q': name.trim(), 'limit': '5'}));
       final data = (j is Map && j['data'] is List) ? j['data'] as List : const [];
       String? url;
-      for (final e in data) {
-        if (e is! Map) continue;
-        final n = artistKey('${e['name'] ?? ''}');
-        final pic = '${e['picture_big'] ?? e['picture_medium'] ?? ''}';
-        if (pic.isEmpty || pic.contains('/artist//') || n.isEmpty) continue;
-        final close = n == k || (n.length >= 4 && k.contains(n)) || (k.length >= 4 && n.contains(k));
-        final popular = arabicName && e == data.first && ((e['nb_fan'] as num?) ?? 0) >= 1000;
-        if (close || popular) {
-          url = pic;
-          break;
+      String? pic(Map e) {
+        final p = '${e['picture_big'] ?? e['picture_medium'] ?? ''}';
+        return (p.isEmpty || p.contains('/artist//')) ? null : p;
+      }
+
+      final maps = data.whereType<Map>().toList();
+      // 1) same name
+      for (final e in maps) {
+        if (artistKey('${e['name'] ?? ''}') == k) url ??= pic(e);
+      }
+      // 2) one name holds the other, as long as the shorter one has two words or more
+      if (url == null) {
+        for (final e in maps) {
+          final n = artistKey('${e['name'] ?? ''}');
+          final short = n.length < k.length ? n : k;
+          if (n.isEmpty || short.split(' ').length < 2) continue;
+          if (k.contains(n) || n.contains(k)) {
+            url = pic(e);
+            if (url != null) break;
+          }
         }
       }
+      // 3) Arabic names: Deezer often lists the singer in Latin letters, so take a well-known top result
+      if (url == null && arabicName && maps.isNotEmpty && ((maps.first['nb_fan'] as num?) ?? 0) >= 1000) url = pic(maps.first);
       if (url == null) {
         _artistMiss.add(k);
         _save();
