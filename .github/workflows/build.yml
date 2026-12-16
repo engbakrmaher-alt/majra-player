@@ -82,7 +82,9 @@ jobs:
             'Amr Diab\Amr Diab - Tamally Maak.mp3', 'Amr Diab\Amr Diab - Nour El Ein.mp3',
             'Mohamed Mounir\Mohamed Mounir - Ezay.mp3', 'Fairuz - Kifak Inta.mp3',
             'Quran\Mishary Alafasy\001.mp3', 'Quran\Mishary Alafasy\002.mp3',
-            'Quran\Abdul Basit Abdul Samad\001.mp3', 'Quran\Abdul Basit Abdul Samad\036.mp3'
+            'Quran\Abdul Basit Abdul Samad\001.mp3', 'Quran\Abdul Basit Abdul Samad\036.mp3',
+            'Quran\Mishary Alafasy\018.mp3', 'Quran\Mishary Alafasy\036.mp3', 'Quran\Mishary Alafasy\055.mp3',
+            'Quran\Mishary Alafasy\067.mp3', 'Quran\Mishary Alafasy\114.mp3'
           )
           foreach ($f in $samples) {
             $path = Join-Path $m $f
@@ -120,6 +122,10 @@ jobs:
           Shot 'mobile-folder-quran' '412x700' 'folder'
           Shot 'mobile-artists' '412x700' 'artists'
           Shot 'mobile-artists-2' '412x700' 'artists'
+          Shot 'mobile-quran' '412x700' 'quran'
+          Shot 'mobile-quran-2' '412x700' 'quran'
+          $env:MAJRA_NAME = 'Mishary Alafasy'
+          Shot 'mobile-reciter' '412x700' 'reciter'
           Shot 'mobile-settings' '412x700' 'settings'
           Get-ChildItem preview
       - name: Publish previews to branch

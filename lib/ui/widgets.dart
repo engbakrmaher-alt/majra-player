@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -806,6 +807,25 @@ class SeekBar extends StatefulWidget {
 
 class _SeekBarState extends State<SeekBar> {
   double? drag;
+  Duration _pos = Duration.zero;
+  StreamSubscription<Duration>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _pos = app.player.state.position;
+    // the player reports the position many times a second; redraw about 4 times a second
+    _sub = app.player.stream.position.listen((p) {
+      if (!mounted) return;
+      if ((p - _pos).abs() >= const Duration(milliseconds: 250) || p < _pos) setState(() => _pos = p);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -814,13 +834,11 @@ class _SeekBarState extends State<SeekBar> {
     final ts = widget.light ? tsTime.copyWith(color: Colors.white) : tsTime;
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: StreamBuilder<Duration>(
-        stream: p.stream.position,
-        initialData: p.state.position,
-        builder: (context, snap) {
+      child: Builder(
+        builder: (context) {
           final dur = p.state.duration;
           final total = live ? 0 : dur.inMilliseconds;
-          final pos = snap.data ?? Duration.zero;
+          final pos = _pos;
           final v = drag ?? (total > 0 ? (pos.inMilliseconds / total).clamp(0.0, 1.0) : (live ? 1.0 : 0.0));
           final shown = drag != null ? Duration(milliseconds: (drag! * total).round()) : pos;
           final bar = LayoutBuilder(builder: (context, c) {
@@ -1216,7 +1234,7 @@ class MediaTile extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(item.title,
+                  Text(app.isQuran(item) ? app.quranTitle(item) : item.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: current ? C.greenDeep : C.text)),

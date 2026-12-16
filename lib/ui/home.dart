@@ -304,6 +304,8 @@ class _HeroAreaState extends State<HeroArea> {
               openPlayer(context);
             } else {
               app.playItems(list, i);
+              // a video needs its screen, otherwise only the cover shows while it plays
+              if (list[i].isVideo) openPlayer(context);
             }
           },
         ),
@@ -348,6 +350,7 @@ class _HeroAreaState extends State<HeroArea> {
                 openPlayer(context);
               } else {
                 app.playEpisodes(list, i);
+                if (list[i].video) openPlayer(context);
               }
             },
           ),
@@ -370,7 +373,7 @@ class _HeroAreaState extends State<HeroArea> {
   Widget build(BuildContext context) {
     switch (app.cat) {
       case Cat.music:
-        return _flow(context, _local(context, app.audios), emptyIcon: Icons.library_music_rounded);
+        return _flow(context, _local(context, app.songs.isNotEmpty ? app.songs : app.audios), emptyIcon: Icons.library_music_rounded);
       case Cat.video:
         return _flow(context, _local(context, app.videos), emptyIcon: Icons.video_library_rounded);
       case Cat.radio:
@@ -435,16 +438,19 @@ class _HeroAreaState extends State<HeroArea> {
       count: entries.length,
       initial: start,
       onTapCenter: (i) => entries[i].onPlay(),
-      builder: (context, i, center) => HeroCard(entry: entries[i], center: center, playing: entries[i].id == cur && app.playing),
+      builder: (context, i, center) => HeroCard(entry: entries[i], center: center, current: entries[i].id == cur, playing: entries[i].id == cur && app.playing),
     );
   }
 }
 
 class HeroCard extends StatelessWidget {
-  const HeroCard({super.key, required this.entry, required this.center, this.playing = false});
+  const HeroCard({super.key, required this.entry, required this.center, this.playing = false, this.current = false});
   final HeroEntry entry;
   final bool center;
   final bool playing;
+
+  /// This card is what the player has loaded: its round button pauses / resumes.
+  final bool current;
 
   @override
   Widget build(BuildContext context) {
@@ -485,7 +491,7 @@ class HeroCard extends StatelessWidget {
               start: 12,
               bottom: 12,
               child: GestureDetector(
-                onTap: entry.onPlay,
+                onTap: current ? app.playPause : entry.onPlay,
                 child: Container(
                   width: 42,
                   height: 42,
@@ -524,6 +530,9 @@ class LibraryCards extends StatelessWidget {
       if (!compact)
         LibCard(icon: Icons.folder_outlined, label: t('folders'), count: tf('n_folders', [app.folderRoots.length]), onTap: () => push(const FoldersPage())),
     ];
+    if (isWide(context) && !compact) {
+      cards.insert(5, LibCard(icon: Icons.menu_book_rounded, label: t('quran'), count: tf('n_reciters', [app.reciters.length]), onTap: () => push(const QuranPage())));
+    }
     final wide = isWide(context);
     if (compact || wide) {
       return SizedBox(

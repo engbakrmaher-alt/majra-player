@@ -47,6 +47,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       if (route == 'eq') navigator.push(MaterialPageRoute(builder: (_) => const EqualizerScreen()));
       if (route == 'folders') navigator.push(MaterialPageRoute(builder: (_) => const FoldersPage()));
       if (route == 'artists') navigator.push(MaterialPageRoute(builder: (_) => const ArtistsPage()));
+      if (route == 'quran') navigator.push(MaterialPageRoute(builder: (_) => const QuranPage()));
+      final who = Platform.environment['MAJRA_NAME'];
+      if (route == 'reciter' && who != null) navigator.push(MaterialPageRoute(builder: (_) => ReciterPage(name: who)));
       final folder = Platform.environment['MAJRA_PATH'];
       if (route == 'folder' && folder != null) navigator.push(MaterialPageRoute(builder: (_) => FolderPage(path: folder)));
     });

@@ -89,7 +89,7 @@ class LibraryPage extends StatefulWidget {
 }
 
 class _LibraryPageState extends State<LibraryPage> {
-  int seg = 0; // 0 all, 1 music, 2 video
+  int seg = 0; // 0 all, 1 songs, 2 quran, 3 video
 
   @override
   Widget build(BuildContext context) {
@@ -97,8 +97,14 @@ class _LibraryPageState extends State<LibraryPage> {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final kind = seg == 1 ? Kind.audio : (seg == 2 ? Kind.video : null);
-        final list = app.search(app.query, kind: kind);
+        final kind = seg == 1 || seg == 2 ? Kind.audio : (seg == 3 ? Kind.video : null);
+        var list = app.search(app.query, kind: kind);
+        if (seg == 1) list = list.where((m) => !app.isQuran(m)).toList();
+        if (seg == 2) {
+          final q = app.quran;
+          final hit = list.toSet();
+          list = app.query.trim().isEmpty ? q : q.where(hit.contains).toList();
+        }
         return CustomScrollView(slivers: [
           SliverPadding(
             padding: pagePad(context).copyWith(bottom: 0),
@@ -111,12 +117,14 @@ class _LibraryPageState extends State<LibraryPage> {
               SearchField(hint: t('search_media'), initial: app.query, onChanged: app.setQuery),
               const SizedBox(height: 16),
               const LibraryCards(),
+              if (!wide) ...[const SizedBox(height: 12), const QuranBanner()],
               const SizedBox(height: 18),
               SegTabs(
                 height: 50,
                 items: [
                   (Icons.apps_rounded, '${t('all')} (${app.library.length})'),
-                  (Icons.music_note_rounded, '${t('music')} (${app.audios.length})'),
+                  (Icons.music_note_rounded, '${t('songs')} (${app.songs.length})'),
+                  (Icons.menu_book_rounded, '${t('quran')} (${app.quran.length})'),
                   (Icons.movie_outlined, '${t('video')} (${app.videos.length})'),
                 ],
                 selected: seg,
@@ -126,12 +134,30 @@ class _LibraryPageState extends State<LibraryPage> {
               const SizedBox(height: 10),
             ]),
           ),
-          if (list.isEmpty)
+          if (seg == 2 && list.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(wide ? 24 : 8, 0, wide ? 24 : 8, 130),
+              sliver: SliverList.builder(
+                itemCount: list.length,
+                itemBuilder: (context, i) {
+                  final m = list[i];
+                  final r = app.reciterOf(m);
+                  final head = i == 0 || artistKey(app.reciterOf(list[i - 1])) != artistKey(r);
+                  final tile = QuranTile(item: m, onTap: () => playFrom(context, list, i));
+                  if (!head) return tile;
+                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    ReciterHeader(name: r, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReciterPage(name: r)))),
+                    tile,
+                  ]);
+                },
+              ),
+            )
+          else if (list.isEmpty)
             SliverToBoxAdapter(
               child: EmptyState(
-                icon: app.query.isNotEmpty ? Icons.search_off_rounded : Icons.video_library_rounded,
-                title: app.query.isNotEmpty ? t('no_results') : t('empty_library'),
-                subtitle: app.query.isNotEmpty ? null : t('empty_library_sub'),
+                icon: app.query.isNotEmpty ? Icons.search_off_rounded : (seg == 2 ? Icons.menu_book_rounded : Icons.video_library_rounded),
+                title: app.query.isNotEmpty ? t('no_results') : (seg == 2 ? t('no_quran') : t('empty_library')),
+                subtitle: app.query.isNotEmpty ? null : (seg == 2 ? t('no_quran_sub') : t('empty_library_sub')),
                 actions: app.query.isNotEmpty ? [] : [GreenButton(label: t('add_folder'), icon: Icons.create_new_folder_rounded, onTap: app.addFolder)],
               ),
             )
@@ -465,6 +491,223 @@ class ArtistPage extends StatelessWidget {
               }
               final m = list[i - 1];
               return MediaTile(item: m, current: app.current?.path == m.path, onTap: () => playFrom(context, list, i - 1));
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ------------------------------------------------------------------ Quran
+/// Wide card that opens the Quran page (reciters with their photos).
+class QuranBanner extends StatelessWidget {
+  const QuranBanner({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final r = app.reciters;
+    final names = r.keys.take(4).toList();
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuranPage())),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: C.line), boxShadow: softShadow),
+          child: Row(children: [
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(gradient: gGreen, borderRadius: BorderRadius.circular(16)),
+              child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 26),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(t('quran'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: C.text)),
+                const SizedBox(height: 2),
+                Text('${tf('n_reciters', [r.length])}  •  ${tf('n_surahs', [app.quran.length])}', style: tsMuted.copyWith(fontSize: 12.5)),
+              ]),
+            ),
+            for (var i = 0; i < names.length; i++)
+              Align(
+                widthFactor: .7,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                  child: ArtistArt(name: names[i], size: 34),
+                ),
+              ),
+            const SizedBox(width: 6),
+            Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: C.muted),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Reciter name row above their surahs.
+class ReciterHeader extends StatelessWidget {
+  const ReciterHeader({super.key, required this.name, required this.onTap});
+  final String name;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final n = app.reciters[name]?.length ?? 0;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: softShadow),
+            child: ArtistArt(name: name, size: 44),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: C.text)),
+              Text(tf('n_surahs', [n]), style: tsMuted.copyWith(fontSize: 12)),
+            ]),
+          ),
+          Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: C.muted),
+        ]),
+      ),
+    );
+  }
+}
+
+/// One recitation: surah number in a green circle, surah name, reciter.
+class QuranTile extends StatelessWidget {
+  const QuranTile({super.key, required this.item, required this.onTap});
+  final MediaItem item;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final cur = app.current?.path == item.path;
+    final n = surahOf(item.title);
+    final d = item.duration;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Material(
+        color: cur ? C.mint : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line)),
+            child: Row(children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: cur ? C.green : C.mint),
+                child: n > 0
+                    ? Text('$n', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: cur ? Colors.white : C.greenDeep))
+                    : Icon(Icons.menu_book_rounded, size: 20, color: cur ? Colors.white : C.green),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(app.quranTitle(item),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: cur ? C.greenDeep : C.text)),
+                  const SizedBox(height: 2),
+                  Text([app.reciterOf(item), if (d != null) fmtDur(d)].join('  •  '),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: tsMuted.copyWith(fontSize: 12.5)),
+                ]),
+              ),
+              if (cur) Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: EqBars(active: app.playing)),
+              ItemMenu(item: item),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// All reciters, each with a round photo.
+class QuranPage extends StatelessWidget {
+  const QuranPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final g = app.reciters;
+        final names = g.keys.toList();
+        return SubPage(
+          title: t('quran'),
+          subtitle: '${tf('n_reciters', [names.length])}  •  ${tf('n_surahs', [app.quran.length])}',
+          actions: [
+            if (app.quran.isNotEmpty)
+              RoundIcon(icon: Icons.play_arrow_rounded, active: true, tooltip: t('play_all'), onTap: () => playFrom(context, app.quran, 0)),
+          ],
+          child: names.isEmpty
+              ? EmptyState(icon: Icons.menu_book_rounded, title: t('no_quran'), subtitle: t('no_quran_sub'))
+              : GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                  gridDelegate:
+                      const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 170, mainAxisSpacing: 18, crossAxisSpacing: 14, childAspectRatio: .74),
+                  itemCount: names.length,
+                  itemBuilder: (context, i) {
+                    final n = names[i];
+                    return CollectionCard(
+                      round: true,
+                      title: n,
+                      subtitle: tf('n_surahs', [g[n]!.length]),
+                      art: LayoutBuilder(builder: (context, c) => ArtistArt(name: n, size: c.maxWidth)),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReciterPage(name: n))),
+                    );
+                  },
+                ),
+        );
+      },
+    );
+  }
+}
+
+/// One reciter: photo, then the surahs in Mushaf order.
+class ReciterPage extends StatelessWidget {
+  const ReciterPage({super.key, required this.name});
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final list = app.reciters[name] ?? const <MediaItem>[];
+        return SubPage(
+          title: name,
+          subtitle: tf('n_surahs', [list.length]),
+          actions: [
+            if (list.isNotEmpty) RoundIcon(icon: Icons.play_arrow_rounded, active: true, tooltip: t('play_all'), onTap: () => playFrom(context, list, 0)),
+          ],
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 40),
+            itemCount: list.length + 1,
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 14),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: softShadow),
+                      child: ArtistArt(name: name, size: 150),
+                    ),
+                  ),
+                );
+              }
+              return QuranTile(item: list[i - 1], onTap: () => playFrom(context, list, i - 1));
             },
           ),
         );

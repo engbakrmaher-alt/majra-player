@@ -14,19 +14,27 @@ import 'player.dart';
 import 'settings.dart';
 import 'widgets.dart';
 
+bool _playerOpen = false;
+
+/// Opens the player screen once; a second tap while it is open does nothing
+/// (two video screens on one player leave Android with a frozen picture).
 void openPlayer(BuildContext context) {
-  Navigator.of(context).push(PageRouteBuilder(
-    transitionDuration: const Duration(milliseconds: 380),
-    reverseTransitionDuration: const Duration(milliseconds: 280),
-    pageBuilder: (_, a, __) => const PlayerScreen(),
-    transitionsBuilder: (_, a, __, child) => FadeTransition(
-      opacity: a,
-      child: SlideTransition(
-        position: Tween<Offset>(begin: const Offset(0, .08), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-        child: child,
-      ),
-    ),
-  ));
+  if (_playerOpen) return;
+  _playerOpen = true;
+  Navigator.of(context)
+      .push(PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
+        pageBuilder: (_, a, __) => const PlayerScreen(),
+        transitionsBuilder: (_, a, __, child) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(0, .08), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            child: child,
+          ),
+        ),
+      ))
+      .whenComplete(() => _playerOpen = false);
 }
 
 void openEqualizer(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EqualizerScreen()));

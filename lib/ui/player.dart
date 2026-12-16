@@ -20,6 +20,8 @@ class PlayerScreen extends StatefulWidget {
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
+bool _vid(MediaItem i) => i.showsVideo || app.hasVideo;
+
 class _PlayerScreenState extends State<PlayerScreen> {
   bool full = false, locked = false, ui = true;
   Timer? _hide, _hintT;
@@ -69,7 +71,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _bump();
     if (Platform.isAndroid) {
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      if (app.current?.isVideo ?? false) {
+      if (app.current != null && _vid(app.current!)) {
         await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
       }
     } else if (Platform.isWindows) {
@@ -183,7 +185,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // ---------------------------------------------------------------- surfaces
   Widget _surface(MediaItem item) {
-    final content = item.isVideo
+    final content = _vid(item)
         ? Video(controller: app.controller, controls: NoVideoControls, fill: Colors.black)
         : ColoredBox(color: Colors.white, child: MediaArt(item, iconScale: .28, decode: 900));
     return LayoutBuilder(builder: (context, c) {
@@ -240,7 +242,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Center(
                 child: AspectRatio(
-                  aspectRatio: item.isVideo ? 16 / 9 : 1.12,
+                  aspectRatio: _vid(item) ? 16 / 9 : 1.12,
                   child: GlowBorder(radius: 28, width: 4, child: ClipRRect(borderRadius: BorderRadius.circular(24), child: _surface(item))),
                 ),
               ),
@@ -300,14 +302,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ? t('radio')
                   : item.isPodcast
                       ? t('podcasts')
-                      : item.isVideo
+                      : _vid(item)
                           ? t('video')
                           : t('music'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.text),
             ),
           ]),
         ),
-        if (item.isVideo) IconButton(onPressed: _toggleFull, icon: const Icon(Icons.fullscreen_rounded, size: 30)),
+        if (_vid(item)) IconButton(onPressed: _toggleFull, icon: const Icon(Icons.fullscreen_rounded, size: 30)),
         IconButton(onPressed: () => castSheet(context), icon: const Icon(Icons.cast_rounded)),
         IconButton(onPressed: () => _moreSheet(context), icon: const Icon(Icons.more_vert_rounded)),
       ]),
@@ -354,7 +356,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 child: Column(children: [
                   Expanded(
                     child: Center(
-                      child: item.isVideo
+                      child: _vid(item)
                           ? GlowBorder(radius: 22, child: _surface(item))
                           : AspectRatio(aspectRatio: 1.12, child: GlowBorder(radius: 28, child: _surface(item))),
                     ),
@@ -377,7 +379,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     IconButton(onPressed: () => _audioSheet(context), icon: const Icon(Icons.volume_up_rounded), tooltip: t('audio_track')),
                     IconButton(onPressed: () => _subSheet(context), icon: const Icon(Icons.closed_caption_outlined), tooltip: t('subtitles')),
                     IconButton(onPressed: () => openEqualizer(context), icon: const Icon(Icons.tune_rounded), tooltip: t('equalizer')),
-                    if (item.isVideo) IconButton(onPressed: _toggleFull, icon: const Icon(Icons.fullscreen_rounded), tooltip: 'F'),
+                    if (_vid(item)) IconButton(onPressed: _toggleFull, icon: const Icon(Icons.fullscreen_rounded), tooltip: 'F'),
                     IconButton(onPressed: () => _moreSheet(context), icon: const Icon(Icons.more_horiz_rounded)),
                   ]),
                   const SizedBox(height: 6),
